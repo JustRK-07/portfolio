@@ -26,6 +26,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString();
 
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name="author" content="Rushabh Kalme" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href={canonical} />
 
     <!-- Theme -->
@@ -47,6 +49,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString();
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_IN" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={new URL(image, Astro.site).toString()} />
@@ -63,11 +66,26 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString();
     <script type="application/ld+json" is:inline set:html={JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'Person',
+      '@id': 'https://rushabh-kalme.vercel.app/#person',
       name: 'Rushabh Kalme',
-      url: 'https://rushabh-kalme.vercel.app',
-      email: 'mailto:rushabkalme@gmail.com',
+      url: 'https://rushabh-kalme.vercel.app/',
+      mainEntityOfPage: 'https://rushabh-kalme.vercel.app/',
+      description: 'Personal portfolio of Rushabh Kalme, a software engineer focused on backend systems, distributed systems, applied AI, and robotics.',
       jobTitle: 'Software Engineer',
-      alumniOf: 'VIT Pune',
+      email: 'mailto:rushabkalme@gmail.com',
+      alumniOf: {
+        '@type': 'CollegeOrUniversity',
+        name: 'Vishwakarma Institute of Technology, Pune',
+      },
+      knowsAbout: [
+        'Backend Engineering',
+        'Distributed Systems',
+        'Multi-Agent Systems',
+        'WebRTC',
+        'Applied Artificial Intelligence',
+        'Edge AI',
+        'Autonomous Robotics',
+      ],
       sameAs: [
         'https://github.com/JustRK-07',
         'https://www.linkedin.com/in/rushabh-kalme',
