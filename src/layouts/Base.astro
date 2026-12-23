@@ -6,13 +6,15 @@ export interface Props {
   title?: string;
   description?: string;
   image?: string;
+  imageAlt?: string;
   type?: 'website' | 'article';
 }
 
 const {
-  title = 'Rushabh Kalme — Software Engineer · Backend & Distributed Systems',
-  description = "Backend & distributed-systems engineer; two Genxa Solutions internships (WebRTC SDK, voice platform); ISGEC Heavy Engineering industry engagement; IntelliCredit 7-agent credit pipeline. Codeforces Expert (1619), Cummins Merit Scholar '25, one IEEE paper published (I2ITCON 2026) and one granted patent.",
+  title = 'Rushabh Kalme — Software Engineer · Backend, AI & Robotics',
+  description = 'Computer science student at VIT Pune who builds backends, AI agents and robots. Two Genxa Solutions internships, an IEEE paper and a granted patent.',
   image = '/og-image.png',
+  imageAlt = 'Rushabh Kalme, software engineer: backend systems, agentic systems and edge AI',
   type = 'website',
 } = Astro.props;
 
@@ -66,6 +68,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString();
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={new URL(image, Astro.site).toString()} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt} />
     <meta property="og:url" content={canonical} />
     <meta property="og:site_name" content="Rushabh Kalme" />
 
@@ -73,6 +78,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString();
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image:alt" content={imageAlt} />
     <meta name="twitter:image" content={new URL(image, Astro.site).toString()} />
 
     <!-- JSON-LD -->
@@ -83,13 +89,14 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString();
       name: 'Rushabh Kalme',
       url: siteUrl,
       mainEntityOfPage: siteUrl,
-      description: 'Personal portfolio of Rushabh Kalme, a software engineer focused on backend systems, distributed systems, applied AI, and robotics.',
+      description: 'Software engineer and computer science student working on backend systems, applied AI and robotics.',
       jobTitle: 'Software Engineer',
       email: 'mailto:rushabkalme@gmail.com',
-      alumniOf: {
+      affiliation: {
         '@type': 'CollegeOrUniversity',
         name: 'Vishwakarma Institute of Technology, Pune',
       },
+      address: { '@type': 'PostalAddress', addressLocality: 'Pune', addressCountry: 'IN' },
       knowsAbout: [
         'Backend Engineering',
         'Distributed Systems',
@@ -106,6 +113,15 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString();
         'https://ieeexplore.ieee.org/author/238879155409894',
       ],
     })} />
+    {Astro.url.pathname === '/' && (
+      <script type="application/ld+json" is:inline set:html={JSON.stringify({
+        '@context': 'https://schema.org',
+        '@graph': [
+          { '@type': 'WebSite', '@id': `${siteUrl}#website`, name: 'Rushabh Kalme', url: siteUrl, inLanguage: 'en' },
+          { '@type': 'ProfilePage', url: siteUrl, name: title, isPartOf: { '@id': `${siteUrl}#website` }, mainEntity: { '@id': `${siteUrl}#person` } },
+        ],
+      })} />
+    )}
   </head>
 
   <body>

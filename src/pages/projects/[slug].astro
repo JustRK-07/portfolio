@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import GitHubIcon from '../../components/GitHubIcon.astro';
 import { projectImageAlt } from '../../data/projectImageAlts';
 import { projectShort } from '../../data/projectShort';
+import { projectSeo } from '../../data/projectSeo';
 
 export async function getStaticPaths() {
   const projects = (await getCollection('projects', (p) => p.data.caseStudy))
@@ -22,6 +23,8 @@ const slug = project.slug;
 const gallery = data.images && data.images.length > 0 ? data.images : [data.thumbnail];
 const { Content, headings } = await project.render();
 const sections = headings.filter((h) => h.depth === 2);
+const seo = projectSeo[slug] ?? { title: data.title, description: data.summary };
+const preview = `/og/${slug}.jpg`;
 const [name, ...tail] = data.title.split(' — ');
 const nextName = next.data.title.split(' — ')[0];
 
@@ -50,9 +53,8 @@ const jsonLd: Record<string, unknown> = {
   },
   keywords: techList.join(', '),
   programmingLanguage: techList,
-  applicationCategory: 'DeveloperApplication',
-  operatingSystem: 'Cross-platform',
-  image: new URL(gallery[0], Astro.site).toString(),
+  image: new URL(preview, Astro.site).toString(),
+  dateModified: data.updated,
   isPartOf: {
     '@type': 'WebSite',
     name: 'Rushabh Kalme — Portfolio',
@@ -70,7 +72,6 @@ const breadcrumbJsonLd = {
 };
 if (data.githubUrl) {
   jsonLd.codeRepository = data.githubUrl;
-  jsonLd['@type'] = ['SoftwareSourceCode', 'WebApplication'];
 }
 const jsonLdString = JSON.stringify(jsonLd);
 
@@ -101,9 +102,10 @@ const paperJsonLd = pub && {
 ---
 
 <Base
-  title={`${data.title} — Case study · Rushabh Kalme`}
-  description={data.summary}
-  image={gallery[0]}
+  title={`${seo.title} · Rushabh Kalme`}
+  description={seo.description}
+  image={preview}
+  imageAlt={shots[0].alt}
   type="article"
 >
   <SiteHeader />

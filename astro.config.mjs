@@ -1,8 +1,15 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import tailwind from '@astrojs/tailwind';
 import sitemap from '@astrojs/sitemap';
 import vercel from '@astrojs/vercel';
+
+// The `updated` date of each project, for the sitemap.
+const updated = Object.fromEntries(readdirSync('src/content/projects').map((f) => [
+  `/projects/${f.replace(/\.mdx?$/, '')}/`,
+  readFileSync(`src/content/projects/${f}`, 'utf8').match(/^updated: "(.+)"$/m)?.[1],
+]));
 
 // Puts each case-study table in its own box, so a wide one scrolls sideways on a phone.
 const tableBox = () => (tree) => {
@@ -22,7 +29,12 @@ export default defineConfig({
   integrations: [
     mdx(),
     tailwind({ applyBaseStyles: false }),
-    sitemap(),
+    sitemap({
+      serialize: (item) => {
+        const date = updated[new URL(item.url).pathname];
+        return date ? { ...item, lastmod: date } : item;
+      },
+    }),
   ],
   adapter: vercel(),
   build: {
