@@ -2,7 +2,9 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import ContactIcon from '../components/ContactIcon.astro';
+import SiteHeader from '../components/SiteHeader.astro';
 import AgvScene from '../components/AgvScene.astro';
+import { projectShort as short } from '../data/projectShort';
 
 const bySort = (a: { data: { sortOrder?: number } }, b: { data: { sortOrder?: number } }) =>
   (a.data.sortOrder ?? 999) - (b.data.sortOrder ?? 999);
@@ -17,19 +19,6 @@ const scene = projects.find((p) => p.data.model === 'agv')!;
 const rest = projects.filter((p) => p !== scene);
 const split = (t: string) => t.split(' — ');
 
-// One plain sentence per project; the full summary lives on the project page.
-const short: Record<string, string> = {
-  '01-adv-cad-validation': 'Checks a structural drawing against its mechanical counterpart and shows the arithmetic behind every clash it finds.',
-  '02-intellicredit': 'A nine-step credit appraisal that reads the filings, reconciles them and drafts the memo with its evidence attached.',
-  '03-os-devin-eval-harness': 'Measures how much each part of a coding agent really helps.',
-  '04-foretell-vista': 'Retail demand forecasts that say how sure they are.',
-  '05-rail-yard-slot-and-conflict-manager': 'Track bookings the database itself refuses to double-book.',
-  '06-aftermath-sre-agent': 'An on-call agent that remembers which fixes worked.',
-  '07-sar-ai-compliance': 'Compliance reports with evidence behind every sentence.',
-  '08-signhear': 'Spoken English to animated SignWriting, fully offline.',
-  '09-nhai-netra': 'Face-recognition attendance that works without a network.',
-  '11-innovelty-ai': 'Scores how new an invention is, claim by claim.',
-};
 // Shown at the end of a row when there is something better to say than the category.
 const note: Record<string, string> = {
   '01-adv-cad-validation': 'With ISGEC',
@@ -63,7 +52,6 @@ const links = [
   ['Codeforces', 'https://codeforces.com/profile/JustRK-07', 'JustRK-07'],
   ['IEEE', 'https://ieeexplore.ieee.org/author/238879155409894', 'Author profile'],
 ];
-const nav = [['Work', '#work'], ['Experience', '#experience'], ['Research', '#research'], ['Contact', '#contact']];
 const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'noreferrer noopener' } : {});
 ---
 
@@ -71,21 +59,7 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
   title="Rushabh Kalme — Software Engineer · Backend & Distributed Systems"
   description="Backend & distributed-systems engineer; multi-agent systems, edge AI, and autonomous robotics; two Genxa Solutions internships (WebRTC SDK, voice platform); ISGEC Heavy Engineering industry engagement; IntelliCredit 7-agent credit pipeline. Codeforces Expert (1619), Cummins Merit Scholar '25, one IEEE paper published (I2ITCON 2026) and one granted patent."
 >
-  <header class="top">
-    <div class="wrap">
-      <a href="#about" class="name">Rushabh Kalme</a>
-      <nav aria-label="Sections">
-        {nav.map(([n, h]) => <a href={h} data-nav-link>{n}</a>)}
-      </nav>
-      <button type="button" class="theme" data-theme-toggle aria-label="Dark theme" aria-pressed="false">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z" />
-          <g class="sun"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5" /></g>
-        </svg>
-      </button>
-      <a href="/resume/" class="resume">Resume</a>
-    </div>
-  </header>
+  <SiteHeader home />
 
   <main id="main-content" class="wrap">
     <section id="about" class="hero">
@@ -206,19 +180,6 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
     }), { rootMargin: '-40% 0px -55% 0px' });
     document.querySelectorAll('main > section[id]').forEach((s) => io.observe(s));
 
-    // Theme
-    const root = document.documentElement;
-    const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')!;
-    const show = () => toggle.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
-    show();
-    toggle.addEventListener('click', () => {
-      const t = root.dataset.theme === 'dark' ? 'light' : 'dark';
-      root.dataset.theme = t;
-      document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = t === 'dark' ? '#181612' : '#F5EFE6';
-      try { localStorage.setItem('theme', t); } catch { /* private mode */ }
-      show();
-    });
-
     // Screenshot that trails the cursor over the project list. Mouse only.
     const list = document.querySelector<HTMLElement>('[data-peek-list]')!;
     const card = document.querySelector<HTMLElement>('[data-peek-card]')!;
@@ -257,24 +218,9 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
 
 <style>
   .wrap { width: min(960px, 100% - 48px); margin-inline: auto; }
-  h1, h2, h3, .name { font-family: 'Fraunces', Georgia, serif; color: var(--ink-900); }
+  h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; color: var(--ink-900); }
   main section { scroll-margin-top: 88px; }
   main { color: var(--ink-700); }
-
-  .top { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--cream-100) 94%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--cream-300); }
-  .top .wrap { display: flex; align-items: center; gap: 28px; min-height: 64px; }
-  .name { font-size: 1.2rem; font-weight: 700; white-space: nowrap; }
-  .top nav { display: flex; gap: 24px; margin-left: auto; font-size: 0.95rem; }
-  .top nav a { padding: 10px 0; color: var(--ink-700); background: linear-gradient(var(--orange-600), var(--orange-600)) 0 100% / 0 2px no-repeat; transition: background-size 220ms ease, color 200ms ease; }
-  .top nav a:hover, .top nav a[data-on] { color: var(--ink-900); background-size: 100% 2px; }
-  .theme { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 4px; color: var(--ink-900); }
-  .theme:hover { color: var(--orange-600); }
-  .theme svg { transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .theme:hover svg { transform: rotate(-25deg); }
-  .sun, :global([data-theme='dark']) .moon { display: none; }
-  :global([data-theme='dark']) .sun { display: block; }
-  .resume { padding: 9px 16px; border: 1px solid var(--ink-900); border-radius: 4px; font-size: 0.95rem; font-weight: 500; color: var(--ink-900); }
-  .resume:hover { background: var(--ink-900); color: var(--cream-100); }
 
   .hero { padding: 104px 0 56px; }
   h1 { max-width: 19ch; font-size: clamp(2.1rem, 4.6vw, 3.3rem); font-weight: 400; line-height: 1.12; letter-spacing: -0.02em; }
@@ -370,11 +316,6 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
   }
   @media (max-width: 600px) {
     .wrap { width: calc(100% - 40px); }
-    .top .wrap { flex-wrap: wrap; gap: 0 16px; padding-top: 10px; }
-    .top nav { order: 3; width: 100%; margin: 0; gap: 22px; }
-    .top nav a { padding: 11px 0; }
-    .theme { margin-left: auto; }
-    .resume { margin-left: 0; }
     main section { scroll-margin-top: 120px; }
     .head { flex-direction: column; gap: 0; }
     .facts { grid-template-columns: 1fr; }
@@ -382,10 +323,5 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
     .cta ul { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
     .contact dl { grid-template-columns: 1fr; }
     .facts dl > div { grid-template-columns: 1fr; gap: 2px; }
-  }
-  @media (max-width: 350px) {
-    .top .wrap { column-gap: 6px; }
-    .top nav { gap: 14px; }
-    .resume { padding-inline: 12px; }
   }
 </style>

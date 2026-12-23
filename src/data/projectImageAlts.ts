@@ -7,7 +7,6 @@ const alts: Record<string, string> = {
   'adv-cad-validation/1': 'Hard-clash detail popover showing two polygon intersections and traceability IDs',
   'adv-cad-validation/2': 'Overlay mode blending the mechanical layer over structural members with annotation tools',
   'adv-cad-validation/3': 'Zoomed-in structural view with hard-clash markers concentrated at a central node',
-  'adv-cad-validation/4': 'Annotation mode marking a hard-clash region with a callout dimension',
 
   // IntelliCredit — credit appraisal
   'intellicredit/0': 'Credit appraisal memo for Tata Steel: score 743, BBB+ risk, 7-agent LangGraph workflow',

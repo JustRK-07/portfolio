@@ -1,27 +1,38 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import CategoryPill from '../../components/CategoryPill.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import sharp from 'sharp';
 import GitHubIcon from '../../components/GitHubIcon.astro';
 import { projectImageAlt } from '../../data/projectImageAlts';
+import { projectShort } from '../../data/projectShort';
 
 export async function getStaticPaths() {
-  const projects = await getCollection('projects');
-  return projects
-    .filter((p) => p.data.caseStudy !== false && p.data.caseStudy !== undefined)
-    .map((p) => ({
-      params: { slug: p.slug },
-      props: { project: p },
-    }));
+  const projects = (await getCollection('projects', (p) => p.data.caseStudy))
+    .sort((a, b) => (a.data.sortOrder ?? 999) - (b.data.sortOrder ?? 999));
+  return projects.map((project, i) => ({
+    params: { slug: project.slug },
+    props: { project, next: projects[(i + 1) % projects.length] },
+  }));
 }
 
-const { project } = Astro.props;
+const { project, next } = Astro.props;
 const data = project.data;
 const slug = project.slug;
 const gallery = data.images && data.images.length > 0 ? data.images : [data.thumbnail];
-const { Content } = await project.render();
+const { Content, headings } = await project.render();
+const sections = headings.filter((h) => h.depth === 2);
+const [name, ...tail] = data.title.split(' — ');
+const nextName = next.data.title.split(' — ')[0];
 
-const altFor = (i: number) => projectImageAlt(slug, i, data.title);
+// Real pixel sizes, so nothing jumps as the screenshots load.
+const shots = await Promise.all(gallery.map(async (src, i) => {
+  const { width = 1280, height = 720 } = await sharp(`public${src}`).metadata();
+  return { src, width, height, alt: projectImageAlt(slug, i, data.title) };
+}));
+const tall = shots[0].height > shots[0].width; // phone screenshots sit side by side
+const cover = tall ? null : shots[0];
+const thumbs = tall ? shots : shots.slice(1);
 
 // JSON-LD: SoftwareSourceCode for richer Google results.
 const siteUrl = new URL('/', Astro.site).toString();
@@ -95,256 +106,242 @@ const paperJsonLd = pub && {
   image={gallery[0]}
   type="article"
 >
-  <main id="main-content" class="min-w-0">
+  <SiteHeader />
+  <main id="main-content" class="wrap">
     <script type="application/ld+json" set:html={jsonLdString} />
     <script type="application/ld+json" set:html={JSON.stringify(breadcrumbJsonLd)} />
     {paperJsonLd && <script type="application/ld+json" is:inline set:html={JSON.stringify(paperJsonLd)} />}
-    <article class="px-5 sm:px-8 lg:px-16 pt-12 sm:pt-16 lg:pt-20 pb-24 max-w-content mx-auto">      <!-- Back link -->
-      <a
-        href="/#work"
-        class="meta inline-flex items-center gap-2 mb-8 text-ink-500 hover:text-accent-600 transition-colors"
-      >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M19 12H5M12 19l-7-7 7-7"/>
-        </svg>
-        back to projects
-      </a>
-
-      <!-- Header -->
-      <header class="mb-12 border-b border-line pb-10">
-        <div class="flex flex-wrap items-center gap-3 mb-4">
-          <span class="num meta text-ink-500">{data.year}</span>
-          <CategoryPill label={data.category} />
-          {data.role && (
-            <span class="meta text-ink-500">· {data.role}</span>
-          )}
-        </div>
-
-        <h1 class="font-display text-[clamp(2rem,5vw,3.5rem)] font-semibold leading-[1.05] tracking-tight text-balance break-words mb-5 text-ink-900">
-          {data.title}
-        </h1>
-
-        <p class="text-ink-700 text-base sm:text-lg max-w-prose-thin text-pretty">
-          {data.summary}
-        </p>
-
-        <div class="mt-6 flex flex-wrap items-center gap-3">
-          {data.githubUrl && (
-            <a
-              href={data.githubUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              class="inline-flex items-center gap-2 text-sm text-accent-600 hover:text-accent-500 transition-colors"
-            >
-              <GitHubIcon />
-              <span class="num">source on GitHub</span>
-            </a>
-          )}
-          {data.demoUrl && (
-            <a
-              href={data.demoUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              class="inline-flex items-center gap-2 text-sm text-accent-600 hover:text-accent-500 transition-colors"
-            >
-              <span class="num">live demo ↗</span>
-            </a>
-          )}
+    <article>
+      <header class="intro">
+        <a href="/#work" class="back">← All work</a>
+        <h1>{name}{tail.length > 0 && <span>{tail.join(' — ')}</span>}</h1>
+        <p class="lede">{data.summary}</p>
+        <div class="facts">
+          {data.githubUrl && <a href={data.githubUrl} target="_blank" rel="noreferrer noopener" class="button"><GitHubIcon size={17} />View code</a>}
+          {data.demoUrl && <a href={data.demoUrl} target="_blank" rel="noreferrer noopener" class="button">Live demo ↗</a>}
+          <p>{[data.year, data.category, data.role].filter(Boolean).join(' · ')}</p>
         </div>
       </header>
 
-      <!-- Video (above the cover image) -->
-      {data.video && (
-        <figure class="mb-12">
-          <video
-            src={data.video.src}
-            poster={data.video.poster}
-            autoplay
-            muted
-            loop
-            playsinline
-            controls
-            preload="metadata"
-            class="w-full max-w-md mx-auto rounded border border-line bg-cream-200"
-          />
-          {data.video.caption && (
-            <figcaption class="meta mt-3 text-center text-pretty">{data.video.caption}</figcaption>
-          )}
-        </figure>
-      )}
-
-      <!-- Cover image -->
-      <img
-        src={gallery[0]}
-        alt={altFor(0)}
-        class="w-full rounded border border-line bg-cream-200 mb-12"
-      />
-
-      <!-- Partner block (only when frontmatter `partner:` is set) -->
-      {data.partner && (
-        <section class="mb-16">
-          <aside class="card border-l-4 !border-accent-500 p-6 sm:p-8 bg-cream-50">
-            <div class="flex items-center gap-2 meta mb-3">
-              <span class="inline-block w-2 h-2 bg-accent-500" aria-hidden="true"></span>
-              <span>// partner</span>
-              <span class="text-ink-300">·</span>
-              <span>industry engagement</span>
-            </div>
-            <h2 class="font-display font-extrabold text-xl sm:text-2xl text-ink-900 tracking-tight leading-tight mb-2">
-              {data.partner.url ? (
-                <a
-                  href={data.partner.url}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  class="hover:text-accent-600 transition-colors"
-                >
-                  {data.partner.name}
-                </a>
-              ) : (
-                data.partner.name
-              )}
-            </h2>
-            <p class="meta text-ink-500 mb-4">
-              {data.partner.location}{data.partner.founded && ` · est. ${data.partner.founded}`}{data.partner.tagline && ` · ${data.partner.tagline}`}
-            </p>
-            {data.partner.description && (
-              <p class="text-ink-700 text-pretty leading-relaxed max-w-prose-thin">
-                {data.partner.description}
-              </p>
-            )}
-          </aside>
-        </section>
+      {cover && (
+        <a href={cover.src} class="shot cover" data-shot>
+          <img src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} />
+        </a>
       )}
 
       {data.metrics && data.metrics.length > 0 && (
-        <section class="mb-16">
-          <h2 class="meta mb-4">// outcome</h2>
-          <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {data.metrics.map((m) => (
-              <div class="border border-line rounded-sm py-3 px-4 text-center bg-cream-50">
-                <dt class="meta !text-[0.6rem] !tracking-[0.15em] mb-1.5">{m.label}</dt>
-                <dd class="num text-xl text-ink-900 font-mono">{m.value}</dd>
-              </div>
-            ))}
-          </dl>
+        <dl class="metrics" aria-label="Key numbers">
+          {data.metrics.map((m) => <div><dt>{m.label[0].toUpperCase() + m.label.slice(1)}</dt><dd>{m.value}</dd></div>)}
+        </dl>
+      )}
+
+      {data.video && (
+        <section class="split">
+          <h2>On video</h2>
+          <figure class="film">
+            <video src={data.video.src} poster={data.video.poster} muted loop playsinline controls preload="metadata" />
+            {data.video.caption && <figcaption>{data.video.caption}</figcaption>}
+          </figure>
         </section>
       )}
 
-      <!-- Problem / Approach columns -->
-      <section class="grid md:grid-cols-2 gap-8 mb-16">
-        <div class="card p-6">
-          <h2 class="meta mb-3">// problem</h2>
-          <p class="text-ink-700 text-pretty leading-relaxed">{data.problem}</p>
-        </div>
-        <div class="card p-6">
-          <h2 class="meta mb-3">// approach</h2>
-          <p class="text-ink-700 text-pretty leading-relaxed">{data.approach}</p>
-        </div>
+      <section class="split">
+        <h2>Problem</h2>
+        <p>{data.problem}</p>
+      </section>
+      <section class="split">
+        <h2>Approach</h2>
+        <p>{data.approach}</p>
+      </section>
+      <section class="split">
+        <h2>Results</h2>
+        <ul class="results">{data.results.map((r) => <li>{r}</li>)}</ul>
       </section>
 
-      <!-- Results -->
-      <section class="mb-16">
-        <h2 class="meta mb-4">// results</h2>
-        <ul class="space-y-3">
-          {data.results.map((r) => (
-            <li class="flex items-baseline gap-3 text-ink-700 leading-relaxed">
-              <span class="text-accent-500 num text-sm mt-1" aria-hidden="true">→</span>
-              <span class="text-pretty">{r}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <!-- Image gallery. gallery[0] is already the cover image above, so the
-           grid starts at the second one rather than repeating it. -->
-      {gallery.length > 1 && (
-        <section class="mb-16">
-          <h2 class="meta mb-4">// screens</h2>
-          <div class="space-y-6">
-            {gallery.slice(1, 6).map((src, i) => (
-              <figure class="border border-line rounded bg-cream-200 overflow-hidden">
-                <img
-                  src={src}
-                  alt={altFor(i + 1)}
-                  class="w-full"
-                  loading="lazy"
-                />
-              </figure>
+      {thumbs.length > 0 && (
+        <section class="screens" aria-labelledby="screens-h">
+          <h2 id="screens-h">Screens</h2>
+          <div class:list={['thumbs', { tall }]} style={`--n: ${tall ? thumbs.length : thumbs.length === 2 || thumbs.length === 4 ? 2 : 3}`}>
+            {thumbs.map((s) => (
+              <a href={s.src} class="shot" data-shot>
+                <img src={s.src} alt={s.alt} width={s.width} height={s.height} loading="lazy" />
+              </a>
             ))}
           </div>
         </section>
       )}
 
-      <!-- Body from MDX -->
-      <section class="mb-16 max-w-prose">
-        <h2 class="meta mb-4">// in depth</h2>
-        <div class="prose-case text-ink-700 leading-relaxed space-y-4">
-          <Content />
+      <section class="split deep">
+        <div class="aside">
+          <h2>In depth</h2>
+          <nav aria-label="In this section">
+            {sections.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}
+          </nav>
         </div>
+        <div class="prose-case"><Content /></div>
       </section>
 
-      <!-- Tech stack -->
-      <section class="mb-16">
-        <h2 class="meta mb-4">// stack</h2>
-        <div class="flex flex-wrap gap-1.5">
-          {data.tech.map((t) => <span class="pill">{t}</span>)}
-        </div>
-      </section>
+      {data.partner && (
+        <section class="split">
+          <h2>Partner</h2>
+          <div>
+            <h3>{data.partner.url ? <a href={data.partner.url} target="_blank" rel="noreferrer noopener">{data.partner.name} ↗</a> : data.partner.name}</h3>
+            {data.partner.description && <p>{data.partner.description}</p>}
+          </div>
+        </section>
+      )}
 
-      <!-- Footer of article -->
-      <footer class="border-t border-line pt-8 mt-16">
-        <a
-          href="/#work"
-          class="inline-flex items-center gap-2 text-accent-600 hover:text-accent-500 transition-colors"
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M19 12H5M12 19l-7-7 7-7"/>
-          </svg>
-          <span>back to all projects</span>
-        </a>
-      </footer>
+      <section class="split">
+        <h2>Built with</h2>
+        <p>{data.tech.join(', ')}</p>
+      </section>
     </article>
+
+    <nav class="next" aria-label="Next project">
+      <a href={`/projects/${next.slug}/`}>
+        <span>Next project</span>
+        <b>{nextName} <i aria-hidden="true">→</i></b>
+        <span>{projectShort[next.slug] ?? next.data.summary}</span>
+      </a>
+    </nav>
   </main>
+
+  <dialog data-viewer aria-label="Screenshot viewer">
+    <img alt="" />
+    <div class="bar">
+      <p></p>
+      <button type="button" data-step="-1" aria-label="Previous screenshot">←</button>
+      <button type="button" data-step="1" aria-label="Next screenshot">→</button>
+      <button type="button" data-close>Close</button>
+    </div>
+  </dialog>
 </Base>
 
+<script>
+  // Screenshots open in place; without JavaScript they are plain links to the image.
+  const viewer = document.querySelector<HTMLDialogElement>('[data-viewer]')!;
+  const shots = [...document.querySelectorAll<HTMLAnchorElement>('[data-shot]')];
+  const img = viewer.querySelector('img')!;
+  const caption = viewer.querySelector('p')!;
+  let at = 0;
+  const show = (i: number) => {
+    at = (i + shots.length) % shots.length;
+    img.src = shots[at].href;
+    img.alt = caption.textContent = shots[at].querySelector('img')!.alt;
+  };
+  shots.forEach((a, i) => a.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    show(i);
+    viewer.showModal();
+  }));
+  viewer.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => {
+    b.hidden = shots.length < 2;
+    b.addEventListener('click', () => show(at + Number(b.dataset.step)));
+  });
+  viewer.querySelector('[data-close]')!.addEventListener('click', () => viewer.close());
+  viewer.addEventListener('click', (e) => { if (e.target === viewer) viewer.close(); });
+  viewer.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') show(at - 1);
+    if (e.key === 'ArrowRight') show(at + 1);
+  });
+</script>
+
 <style>
-  /* Tight styles for the rendered MDX content (cream/orange) */
-  .prose-case :global(h2) {
-    color: var(--ink-900);
-    font-weight: 600;
-    margin-top: 1.5em;
-    margin-bottom: 0.5em;
-    font-size: 1.15rem;
+  .wrap { width: min(960px, 100% - 48px); margin-inline: auto; }
+  h1, h2, h3, .next b { font-family: 'Fraunces', Georgia, serif; color: var(--ink-900); }
+  main { color: var(--ink-700); }
+
+  .intro { padding: 56px 0 40px; }
+  .back { display: inline-block; padding: 10px 0; font-size: 0.95rem; color: var(--ink-500); }
+  .back:hover { color: var(--orange-600); }
+  h1 { margin-top: 14px; font-size: clamp(2.1rem, 4.6vw, 3.3rem); font-weight: 400; line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
+  h1 span { display: block; margin-top: 6px; font-size: 0.5em; line-height: 1.3; letter-spacing: -0.01em; color: var(--ink-500); }
+  .lede { max-width: 62ch; margin-top: 20px; font-size: 1.06rem; line-height: 1.65; }
+  .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 26px; font-size: 0.95rem; }
+  .facts p { color: var(--ink-500); }
+  .button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 4px; background: #c8451f; color: #fff; font-weight: 500; }
+  .button:hover { background: #a93a19; }
+
+  .shot { display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--cream-200); cursor: zoom-in; transition: border-color 200ms ease; }
+  .shot:hover { border-color: var(--orange-600); }
+  .shot img { display: block; width: 100%; height: auto; }
+
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 24px; margin-top: 32px; border-block: 1px solid var(--cream-300); }
+  .metrics > div { display: flex; flex-direction: column-reverse; padding: 18px 0; }
+  .metrics dd { font-size: 1.25rem; font-weight: 600; color: var(--ink-900); }
+  .metrics dt { font-size: 0.88rem; color: var(--ink-500); }
+
+  h2 { font-size: 1.35rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
+  h3 { margin-bottom: 8px; font-size: 1.15rem; }
+  h3 a { display: inline-block; padding: 4px 0; }
+  h3 a:hover { color: var(--orange-600); }
+  .split { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 24px; margin-top: 56px; }
+  .split p { max-width: 66ch; line-height: 1.7; }
+  .results li { max-width: 66ch; padding: 12px 0; border-top: 1px solid var(--cream-300); }
+  .results li:first-child { padding-top: 0; border-top: 0; }
+  .film video { width: min(300px, 100%); border-radius: 6px; background: var(--cream-200); }
+  figcaption { margin-top: 10px; font-size: 0.88rem; color: var(--ink-500); }
+
+  .screens { margin-top: 72px; }
+  .thumbs { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 16px; margin-top: 20px; }
+  .thumbs:not(.tall) img { aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
+
+  .deep { margin-top: 88px; padding-top: 48px; border-top: 1px solid var(--line-strong); }
+  .aside { position: sticky; top: 96px; align-self: start; }
+  .aside nav { display: grid; gap: 2px; margin-top: 14px; font-size: 0.88rem; line-height: 1.35; }
+  .aside nav a { padding: 5px 0; color: var(--ink-500); }
+  .aside nav a:hover { color: var(--orange-600); }
+
+  .prose-case { max-width: 66ch; line-height: 1.7; }
+  .prose-case :global(> * + *) { margin-top: 1em; }
+  .prose-case :global(h2), .prose-case :global(h3) { scroll-margin-top: 96px; margin-top: 2em; font-family: 'Fraunces', Georgia, serif; font-size: 1.2rem; font-weight: 600; }
+  .prose-case :global(h2:first-child) { margin-top: 0; }
+  .prose-case :global(a) { color: var(--orange-600); text-decoration: underline; text-underline-offset: 3px; }
+  .prose-case :global(strong) { color: var(--ink-900); }
+  .prose-case :global(code) { padding: 1px 5px; border-radius: 3px; background: var(--cream-200); font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: 0.88em; overflow-wrap: anywhere; }
+  .prose-case :global(pre) { overflow-x: auto; padding: 16px 18px; border-radius: 6px; font-size: 0.9rem; }
+  .prose-case :global(pre code) { padding: 0; background: none; overflow-wrap: normal; }
+  .prose-case :global(ul) { padding-left: 1.3em; list-style: disc; }
+  .prose-case :global(ol) { padding-left: 1.3em; list-style: decimal; }
+  .prose-case :global(li) { margin: 0.4em 0; }
+  /* Wide tables scroll sideways on their own instead of crushing the columns. */
+  .prose-case :global(table) { display: block; overflow-x: auto; border-collapse: collapse; font-size: 0.93rem; line-height: 1.5; }
+  .prose-case :global(th), .prose-case :global(td) { min-width: 104px; padding: 10px 18px 10px 0; border-bottom: 1px solid var(--cream-300); text-align: left; vertical-align: top; }
+  .prose-case :global(th) { color: var(--ink-900); font-weight: 600; }
+  .prose-case :global(td code) { white-space: nowrap; }
+
+  .next { margin: 96px 0 72px; border-block: 1px solid var(--line-strong); }
+  .next a { display: grid; gap: 4px; padding: 30px 0; }
+  .next span { font-size: 0.95rem; color: var(--ink-500); }
+  .next b { font-size: clamp(1.7rem, 3.4vw, 2.4rem); font-weight: 400; line-height: 1.2; transition: color 200ms ease; }
+  .next i { display: inline-block; font-style: normal; transition: transform 250ms ease; }
+  .next a:hover b { color: var(--orange-600); }
+  .next a:hover i { transform: translateX(8px); }
+
+  dialog { width: min(1280px, 100vw - 32px); max-width: none; max-height: none; margin: auto; padding: 0; background: none; color: #f4eee3; }
+  dialog::backdrop { background: rgba(15, 14, 12, 0.97); }
+  dialog img { display: block; max-width: 100%; max-height: calc(100dvh - 130px); width: auto; margin: auto; border-radius: 6px; }
+  .bar { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+  .bar p { flex: 1; font-size: 0.9rem; line-height: 1.4; }
+  .bar button { min-width: 44px; min-height: 44px; padding: 0 14px; border: 1px solid rgba(244, 238, 227, 0.4); border-radius: 4px; }
+  .bar button:hover { border-color: #f4eee3; }
+  dialog :focus-visible { outline-color: #f0a287; }
+
+  @media (max-width: 860px) {
+    .split { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 44px; }
+    .aside { position: static; }
+    .aside nav { display: none; }
+    .metrics { grid-template-columns: 1fr 1fr; }
+    .metrics > div { padding: 12px 0; }
+    .deep { margin-top: 64px; gap: 22px; }
   }
-  .prose-case :global(p) {
-    color: var(--ink-700);
-    line-height: 1.7;
-  }
-  .prose-case :global(a) {
-    color: var(--orange-600);
-    text-decoration: underline;
-    text-decoration-color: rgba(200, 69, 31, 0.4);
-    text-underline-offset: 3px;
-  }
-  .prose-case :global(a:hover) {
-    color: var(--orange-500);
-  }
-  .prose-case :global(strong) {
-    color: var(--ink-900);
-  }
-  .prose-case :global(code) {
-    font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
-    background: rgba(200, 69, 31, 0.08);
-    padding: 1px 6px;
-    border-radius: 3px;
-    font-size: 0.92em;
-  }
-  .prose-case :global(ul),
-  .prose-case :global(ol) {
-    padding-left: 1.5em;
-    color: var(--ink-700);
-  }
-  .prose-case :global(li) {
-    margin: 0.4em 0;
+  @media (max-width: 600px) {
+    .wrap { width: calc(100% - 40px); }
+    .intro { padding: 20px 0 28px; }
+    .thumbs { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .prose-case :global(h2), .prose-case :global(h3) { scroll-margin-top: 124px; }
+    .bar { flex-wrap: wrap; }
+    .bar p { flex-basis: 100%; }
   }
 </style>

@@ -1,0 +1,14 @@
+// One plain sentence per project; the full summary lives on the project page.
+export const projectShort: Record<string, string> = {
+  '01-adv-cad-validation': 'Checks a structural drawing against its mechanical counterpart and shows the arithmetic behind every clash it finds.',
+  '02-intellicredit': 'A nine-step credit appraisal that reads the filings, reconciles them and drafts the memo with its evidence attached.',
+  '03-os-devin-eval-harness': 'Measures how much each part of a coding agent really helps.',
+  '04-foretell-vista': 'Retail demand forecasts that say how sure they are.',
+  '05-rail-yard-slot-and-conflict-manager': 'Track bookings the database itself refuses to double-book.',
+  '06-aftermath-sre-agent': 'An on-call agent that remembers which fixes worked.',
+  '07-sar-ai-compliance': 'Compliance reports with evidence behind every sentence.',
+  '08-signhear': 'Spoken English to animated SignWriting, fully offline.',
+  '09-nhai-netra': 'Face-recognition attendance that works without a network.',
+  '10-bekaert-agv': 'A 90 kg rover that follows a tape line across a factory floor.',
+  '11-innovelty-ai': 'Scores how new an invention is, claim by claim.',
+};

@@ -65,7 +65,7 @@ All content lives in `src/content/` as MDX/YAML collections. Add a new file and 
 | **Patent / Publication** | `src/content/patents/<n>-<slug>.yaml` | YAML data; status one of `Filed`/`Accepted`/`Published`/`Granted` |
 | **Achievement** | `src/content/achievements/<n>-<slug>.yaml` | YAML data |
 | **Writing post** | `src/content/writing/<slug>.mdx` | `draft: true` to hide in production |
-| **Resume** | `public/resume.pdf` | Replace the file |
+| **Resume** | `public/resume.pdf` | Replace the file, then remake `public/resume.webp` (command in `src/pages/resume.astro`) |
 | **Polaroid photo** | `public/images/rushabh-polaroid.jpg` | Hero swaps from monogram fallback to your photo automatically |
 | **og-image** | `public/og-image.svg` + `.png` | Edit the SVG, then re-export it to `og-image.png` (1200×630); social previews use the PNG |
 

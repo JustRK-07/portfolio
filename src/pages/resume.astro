@@ -1,9 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
 
-const lastUpdated = '2026-09';
-const fileSize = '108 KB';
-const pages = 1;
+// When public/resume.pdf changes, remake the picture of it and the date below:
+//   pdftoppm -r 170 -png -singlefile public/resume.pdf /tmp/r && npx sharp-cli -i /tmp/r.png -o public/resume.webp
+const updated = 'December 2026';
+const points = [
+  ['Education', 'B.Tech Computer Science (IoT and Cybersecurity), VIT Pune, 2024–28. CGPA 9.29 out of 10.'],
+  ['Experience', 'Two internships at Genxa Solutions: a WebRTC SDK and a voice-agent platform.'],
+  ['Projects', 'ADV with ISGEC, an autonomous AGV with Bekaert, and Rail Yard.'],
+  ['Research', 'One IEEE paper published, one patent granted in South Africa and three filed.'],
+  ['Awards', 'Cummins Merit Scholar 2025, Codeforces Expert (1619), 1st place at AIXPLORE 2K26.'],
+];
 ---
 
 <Base
@@ -11,109 +19,56 @@ const pages = 1;
   description="Resume of Rushabh Kalme — backend & distributed-systems engineer; Genxa Solutions internships, ISGEC and Bekaert industry engagements, multi-agent systems, WebRTC."
   image="/og-image.png"
 >
-  <main id="main-content" class="min-w-0">
-    <article class="px-5 sm:px-8 lg:px-16 pt-12 sm:pt-16 lg:pt-20 pb-24 max-w-content mx-auto">
-      <a
-        href="/#about"
-        class="meta inline-flex items-center gap-2 mb-8 text-ink-500 hover:text-accent-600 transition-colors"
-      >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M19 12H5M12 19l-7-7 7-7"/>
-        </svg>
-        back to home
-      </a>
+  <SiteHeader />
+  <main id="main-content" class="wrap">
+    <header>
+      <div>
+        <h1>Resume</h1>
+        <p>One page, updated {updated}.</p>
+      </div>
+      <div class="actions">
+        <a href="/resume.pdf" download="Rushabh_Kalme_Resume.pdf" class="button">Download PDF</a>
+        <a href="/resume.pdf" target="_blank" rel="noopener" class="open">Open in new tab ↗</a>
+      </div>
+    </header>
 
-      <header class="mb-10 border-b border-line pb-8">
-        <div class="flex items-center gap-3 mb-4">
-          <span aria-hidden="true" class="marker"></span>
-          <p class="meta">// resume</p>
-        </div>
+    <a href="/resume.pdf" target="_blank" rel="noopener" class="sheet">
+      <img src="/resume.webp" width="1406" height="1988" alt="Resume of Rushabh Kalme. Opens the PDF, which has selectable text." />
+    </a>
 
-        <h1 class="font-display text-[clamp(2rem,5vw,3.5rem)] font-semibold leading-[1.05] tracking-tight text-balance mb-4 text-ink-900">
-          Resume
-        </h1>
-
-        <p class="text-ink-700 text-base sm:text-lg max-w-prose-thin text-pretty mb-6">
-          One-page PDF summary of the same work on <a href="/#about" class="text-accent-600 hover:text-accent-500 transition-colors underline decoration-accent-300/60 underline-offset-3">the home page</a>. Use the download link if you need a copy; the inline view loads the same file.
-        </p>
-
-        <div class="flex flex-wrap items-center gap-3">
-          <a
-            href="/resume.pdf"
-            download
-            class="inline-flex items-center gap-2 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-cream-50 rounded-sm transition-colors font-medium"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M12 3v14M5 12l7 7 7-7M5 21h14"/>
-            </svg>
-            <span class="num">↓ download resume.pdf</span>
-          </a>
-          <span class="meta text-ink-500">last updated {lastUpdated}</span>
-          <span class="text-ink-300" aria-hidden="true">·</span>
-          <span class="meta text-ink-500">{fileSize} · {pages} page</span>
-        </div>
-      </header>
-
-      <section class="mb-12">
-        <div class="bg-cream-200 border border-line rounded overflow-hidden">
-          <object
-            data="/resume.pdf"
-            type="application/pdf"
-            class="w-full"
-            style="aspect-ratio: 8.5 / 11; min-height: 1100px;"
-            aria-label="Resume of Rushabh Kalme"
-          >
-            <div class="p-12 text-center">
-              <p class="text-ink-700 mb-4">
-                Your browser doesn't support inline PDF viewing.
-              </p>
-              <a
-                href="/resume.pdf"
-                download
-                class="inline-flex items-center gap-2 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-cream-50 rounded-sm transition-colors font-medium"
-              >
-                ↓ download resume.pdf
-              </a>
-            </div>
-          </object>
-        </div>
-      </section>
-
-      <section class="card p-6 mb-8">
-        <h2 class="meta mb-4">// what's in this resume</h2>
-        <ul class="space-y-3 text-ink-700 text-pretty leading-relaxed">
-          <li class="flex items-baseline gap-3">
-            <span class="text-accent-500 num text-sm mt-1" aria-hidden="true">→</span>
-            <span><b class="text-ink-900">Title:</b> Software Engineer · Backend &amp; Distributed Systems · Cummins Inc. Merit Scholar '25</span>
-          </li>
-          <li class="flex items-baseline gap-3">
-            <span class="text-accent-500 num text-sm mt-1" aria-hidden="true">→</span>
-            <span><b class="text-ink-900">Education:</b> B.Tech CS (IoT &amp; Cybersecurity), VIT Pune · 9.29 / 10 · 2024–28</span>
-          </li>
-          <li class="flex items-baseline gap-3">
-            <span class="text-accent-500 num text-sm mt-1" aria-hidden="true">→</span>
-            <span><b class="text-ink-900">Experience:</b> Two internships at <b class="text-ink-900">Genxa Solutions</b> (Pune) — WebRTC SDK &amp; voice agent platform</span>
-          </li>
-          <li class="flex items-baseline gap-3">
-            <span class="text-accent-500 num text-sm mt-1" aria-hidden="true">→</span>
-            <span><b class="text-ink-900">Industry:</b> Three industry projects — ISGEC Heavy Engineering (CAD validation), Bekaert (autonomous AGV platform) &amp; Yantrikisoft (demand forecasting)</span>
-          </li>
-          <li class="flex items-baseline gap-3">
-            <span class="text-accent-500 num text-sm mt-1" aria-hidden="true">→</span>
-            <span><b class="text-ink-900">IP:</b> 1 IEEE paper published (I2ITCON 2026) + 1 patent granted (South Africa) + 3 filed</span>
-          </li>
-          <li class="flex items-baseline gap-3">
-            <span class="text-accent-500 num text-sm mt-1" aria-hidden="true">→</span>
-            <span><b class="text-ink-900">Recognitions:</b> Codeforces Expert (1619, top 10%), 1st Place AIXPLORE 2K26, CODE APEX 2.0 winner</span>
-          </li>
-        </ul>
-      </section>
-
-      <footer class="border-t border-line pt-8">
-        <p class="meta text-ink-500">
-          PDF regenerates each time <code class="text-ink-700">public/resume.pdf</code> is replaced. Build &amp; deploy with <code class="text-ink-700">npm run build</code>.
-        </p>
-      </footer>
-    </article>
+    <section aria-labelledby="short-h">
+      <h2 id="short-h">In short</h2>
+      <dl>{points.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    </section>
   </main>
 </Base>
+
+<style>
+  .wrap { width: min(960px, 100% - 48px); margin-inline: auto; padding-bottom: 96px; }
+  h1, h2 { font-family: 'Fraunces', Georgia, serif; color: var(--ink-900); }
+  main { color: var(--ink-700); }
+  header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px; padding: 64px 0 36px; }
+  h1 { font-size: clamp(2.1rem, 4.6vw, 3.3rem); font-weight: 400; line-height: 1.12; letter-spacing: -0.02em; }
+  header p { margin-top: 8px; color: var(--ink-500); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; font-size: 0.95rem; }
+  .button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 4px; background: #c8451f; color: #fff; font-weight: 500; }
+  .button:hover { background: #a93a19; }
+  .open { padding: 10px 0; color: var(--ink-900); }
+  .open:hover { color: var(--orange-600); }
+  .sheet { display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: #fff; transition: border-color 200ms ease; }
+  .sheet:hover { border-color: var(--orange-600); }
+  .sheet img { display: block; width: 100%; height: auto; }
+  section { display: grid; grid-template-columns: 176px 1fr; gap: 24px; margin-top: 80px; }
+  h2 { font-size: 1.35rem; font-weight: 600; line-height: 1.25; }
+  dl { border-top: 1px solid var(--cream-300); }
+  dl > div { display: grid; grid-template-columns: 130px 1fr; gap: 24px; padding: 14px 0; border-bottom: 1px solid var(--cream-300); }
+  dt { color: var(--ink-900); font-weight: 600; }
+  @media (max-width: 860px) { section { grid-template-columns: 1fr; margin-top: 56px; } }
+  @media (max-width: 600px) {
+    .wrap { width: calc(100% - 40px); padding-bottom: 64px; }
+    header { padding: 36px 0 26px; }
+    .actions { width: 100%; }
+    .button { width: 100%; }
+    dl > div { grid-template-columns: 1fr; gap: 2px; }
+  }
+</style>

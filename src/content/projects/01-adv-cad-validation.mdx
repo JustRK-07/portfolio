@@ -10,7 +10,6 @@ images:
   - "/images/projects/screens/adv-4.webp"
   - "/images/projects/screens/adv-2.webp"
   - "/images/projects/screens/adv-3.webp"
-  - "/images/projects/screens/adv-5.webp"
 featured: true
 caseStudy: true
 role: "Co-architect · industry engagement with ISGEC Heavy Engineering"
@@ -35,7 +34,7 @@ metrics:
   - { label: "rules", value: "8" }
   - { label: "tests", value: "49" }
   - { label: "tables", value: "5" }
-  - { label: "llm timeout", value: "20s" }
+  - { label: "LLM timeout", value: "20s" }
 status: Public
 sortOrder: 2
 ---
@@ -89,7 +88,7 @@ are not assumed to sit near the thing they name.
 | `SIZE-DELTA` | Size | Per axis | ±10 mm, high above 50 |
 | `HARD-CLASH` | Clash | Shapely `STRtree` + intersection area | ≥1 mm² |
 | `CLEAR-VIOL` | Clearance | `STRtree` + buffer + distance | ≥50 mm |
-| `ELEV-DELTA` | Elevation | `|Δm| × 1000` | ±50 mm, high above 200 |
+| `ELEV-DELTA` | Elevation | `\|Δm\| × 1000` | ±50 mm, high above 200 |
 | `OPEN-MISS` | Missing opening | Jaccard 3-gram similarity | 0.55, high |
 | `OPEN-ORPH` | Orphaned opening | Unmatched structural openings | medium |
 
