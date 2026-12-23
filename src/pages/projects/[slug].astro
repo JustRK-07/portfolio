@@ -50,6 +50,21 @@ const jsonLd: Record<string, unknown> = {
   programmingLanguage: techList,
   applicationCategory: 'DeveloperApplication',
   operatingSystem: 'Cross-platform',
+  image: new URL(gallery[0], Astro.site).toString(),
+  isPartOf: {
+    '@type': 'WebSite',
+    name: 'Rushabh Kalme — Portfolio',
+    url: 'https://rushabh-kalme.vercel.app/',
+  },
+};
+const breadcrumbJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://rushabh-kalme.vercel.app/' },
+    { '@type': 'ListItem', position: 2, name: 'Projects', item: 'https://rushabh-kalme.vercel.app/#projects' },
+    { '@type': 'ListItem', position: 3, name: data.title, item: canonicalUrl },
+  ],
 };
 if (data.githubUrl) {
   jsonLd.codeRepository = data.githubUrl;
@@ -62,9 +77,11 @@ const jsonLdString = JSON.stringify(jsonLd);
   title={`${data.title} — Case study · Rushabh Kalme`}
   description={data.summary}
   image={gallery[0]}
+  type="article"
 >
   <main id="main-content" class="min-w-0">
     <script type="application/ld+json" set:html={jsonLdString} />
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumbJsonLd)} />
     <article class="px-5 sm:px-8 lg:px-16 pt-12 sm:pt-16 lg:pt-20 pb-24 max-w-content mx-auto">      <!-- Back link -->
       <a
         href="/#projects"
