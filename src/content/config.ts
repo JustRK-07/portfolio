@@ -56,6 +56,8 @@ const projects = defineCollection({
     partner: z
       .object({
         name: z.string(),
+        // The words before the company name at the top of the project page.
+        label: z.string().default('Industry project sponsored by'),
         location: z.string().optional(),
         founded: z.number().int().optional(),
         tagline: z.string().optional(),

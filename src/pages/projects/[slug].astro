@@ -124,7 +124,7 @@ const paperJsonLd = pub && {
           <p>{[data.year, data.category, data.role].filter(Boolean).join(' · ')}</p>
         </div>
         {data.partner?.url && (
-          <p class="with">Industry project with <a href={data.partner.url} target="_blank" rel="noreferrer noopener">{data.partner.name.replace(' Limited', '')} ↗</a></p>
+          <p class="with">{data.partner.label} <a href={data.partner.url} target="_blank" rel="noreferrer noopener">{data.partner.name.replace(' Limited', '')} ↗</a></p>
         )}
       </header>
 
@@ -196,12 +196,12 @@ const paperJsonLd = pub && {
         <div class="prose-case"><Content /></div>
       </section>
 
-      {data.partner && (
+      {data.partner?.description && (
         <section class="split">
           <h2>Partner</h2>
           <div>
             <h3>{data.partner.url ? <a href={data.partner.url} target="_blank" rel="noreferrer noopener">{data.partner.name} ↗</a> : data.partner.name}</h3>
-            {data.partner.description && <p>{data.partner.description}</p>}
+            <p>{data.partner.description}</p>
           </div>
         </section>
       )}
