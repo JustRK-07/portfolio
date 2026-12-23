@@ -62,12 +62,12 @@ All content lives in `src/content/` as MDX/YAML collections. Add a new file and 
 |---|---|---|
 | **Project** | `src/content/projects/<n>-<slug>.mdx` | Full frontmatter; appears in the projects grid + filter; `caseStudy: true` enables `/projects/<slug>/` |
 | **Experience** | `src/content/experience/<n>-<company>.mdx` | Numbered for sort order |
-| **Patent / Publication** | `src/content/patents/<n>-<slug>.yaml` | YAML data; status one of `Filed`/`Accepted`/`Published` |
+| **Patent / Publication** | `src/content/patents/<n>-<slug>.yaml` | YAML data; status one of `Filed`/`Accepted`/`Published`/`Granted` |
 | **Achievement** | `src/content/achievements/<n>-<slug>.yaml` | YAML data |
 | **Writing post** | `src/content/writing/<slug>.mdx` | `draft: true` to hide in production |
 | **Resume** | `public/resume.pdf` | Replace the file |
 | **Polaroid photo** | `public/images/rushabh-polaroid.jpg` | Hero swaps from monogram fallback to your photo automatically |
-| **og-image** | `public/og-image.svg` | Cream-themed vector; update directly to refresh social previews |
+| **og-image** | `public/og-image.svg` + `.png` | Edit the SVG, then re-export it to `og-image.png` (1200×630); social previews use the PNG |
 
 Skills, writing teasers, and testimonials are intentionally hard-coded inline in `src/pages/index.astro` so you can edit them without an MDX round-trip. Move them to content collections whenever you want a content-editing workflow for those.
 

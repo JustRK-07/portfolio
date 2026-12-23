@@ -2,7 +2,7 @@
 export interface Patent {
   title: string;
   venue: string;
-  status: 'Filed' | 'Accepted' | 'Published';
+  status: 'Filed' | 'Accepted' | 'Published' | 'Granted';
   year: number;
   link?: string;
   links?: { label: string; url: string }[];
@@ -17,7 +17,7 @@ export interface Props {
 const { patent, index } = Astro.props;
 const idx = String(index).padStart(2, '0');
 const statusClass =
-  patent.status === 'Accepted'
+  patent.status === 'Accepted' || patent.status === 'Granted'
     ? '!border-accent-500 !text-accent-600'
     : '!border-ink-300 !text-ink-700';
 const isExternal = (url: string) => /^https?:\/\//.test(url);

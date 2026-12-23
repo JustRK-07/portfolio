@@ -71,7 +71,7 @@ const patents = defineCollection({
   schema: z.object({
     title: z.string(),
     venue: z.string(),
-    status: z.enum(['Filed', 'Accepted', 'Published']),
+    status: z.enum(['Filed', 'Accepted', 'Published', 'Granted']),
     year: z.number().int(),
     links: z
       .array(
