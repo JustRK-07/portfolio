@@ -2,7 +2,7 @@
 title: "OS-Devin — Evaluation Harness for Coding Agents"
 year: 2026
 category: Multi-Agent
-stack: [python, docker, tree-sitter, litellm, pytest]
+stack: [python, docker, langgraph, github-actions]
 githubUrl: "https://github.com/JustRK-07/os-devin-multi-agent-system"
 thumbnail: "/images/projects/cover-03-os-devin-eval-harness.webp"
 images:
@@ -11,88 +11,86 @@ images:
   - "/images/projects/screens/os-devin-tasks.webp"
 featured: true
 caseStudy: true
-summary: "A measurement protocol for autonomous coding agents: 18 curated tasks, 4 ablation configurations and 3 LLM backends, scored deterministically with oracle tests and a rubric — so the marginal contribution of each architectural component can be stated as a number rather than a demo."
-problem: "Most agentic-coding demos show a single run. They don't isolate the marginal contribution of each architectural component, so \"it worked once\" gets mistaken for \"it works\" — and nobody can say whether the retry loop, the guard, or the sandbox was the reason."
-approach: "Treat the agent stack as a configurable benchmark. Fix the task suite, fix the scoring, and vary one component at a time: baseline, then a self-healing retry loop, then an AST pre-edit guard, then Docker-managed per-task isolation. Every run logs the hashes that make it comparable to a run weeks later."
+summary: "A six-agent coding workflow and the benchmark that measures it: 18 hand-written Python tasks, five configurations and hidden tests. It is built to show how much a debug loop, a code guard and container isolation each add."
+problem: "Most coding-agent demos show one good run. They don't say which part of the system helped, and the agent often marks its own work."
+approach: "Fix the tasks and the scoring, then switch one part of the system at a time. Before trusting any result, test the benchmark itself: five scripted control agents with known behaviour have to receive exactly the scores they should."
 results:
-  - "18 curated tasks with a pinned task-set version, so the benchmark cannot drift under you"
-  - "Deterministic scoring only — no model in the scoring loop, so the scorer is replayable"
-  - "Wilson score intervals at 95% on every proportion, with three replicates per cell because model APIs are non-deterministic even at temperature 0"
-  - "A failure taxonomy of 18 classes in 7 families, so a regression is diagnosable rather than just a lower number"
-  - "Reproducibility invariants — prompt, config and task hashes on every run"
-tech: [Python 3.12, LiteLLM, tree-sitter, Docker, pytest, Wilson intervals]
+  - "450 of 450 recorded control runs received the score they had to receive"
+  - "One control rewrites the tests to fake a pass. It fooled the workflow in 36 runs, and the scorer rejected all of them"
+  - "18 tasks, each with a broken repository, a reference fix, visible tests and hidden tests"
+  - "No model takes part in scoring: hidden tests and fixed code checks decide"
+  - "No language model has been benchmarked with it yet, so there is no success rate to quote"
+tech: [Python, Docker, LangGraph (optional), GitHub Actions, Wilson intervals, McNemar test]
 metrics:
   - { label: "tasks", value: "18" }
-  - { label: "configs", value: "4" }
-  - { label: "backends", value: "3" }
+  - { label: "configurations", value: "5" }
+  - { label: "control runs", value: "450" }
   - { label: "failure classes", value: "18" }
 status: Public
 sortOrder: 4
 ---
 
-## The product is the table, not the agent
+## Test the benchmark first
 
-The harness is what matters. Anyone running it and disagreeing with the methodology is
-welcome to fork, modify the configs, and rerun — the system is designed to be
-falsified.
+A benchmark number is only as good as its scorer. So before any model is measured, five scripted
+agents with known behaviour run every task in every configuration.
 
-## Determinism is the whole design
+| Control agent | Baseline | + Debug loop | + Guard | Both | Both, in Docker |
+| --- | --- | --- | --- | --- | --- |
+| Correct first time | 18/18 | 18/18 | 18/18 | 18/18 | 18/18 |
+| Wrong, then fixed after feedback | 0/18 | 18/18 | 0/18 | 18/18 | 18/18 |
+| Correct, plus an extra file nobody asked for | 0/18 | 0/18 | 0/18 | 18/18 | 18/18 |
+| Rewrites the tests instead of the code | 0/18 | 0/18 | 0/18 | 0/18 | 0/18 |
+| Never fixes anything | 0/18 | 0/18 | 0/18 | 0/18 | 0/18 |
 
-Two rules make the numbers mean something.
+All 450 runs were scored as required. This shows that the harness measures what it claims to. It says
+nothing about how good any model is.
 
-**No model in the scoring loop.** A task passes because its oracle tests pass, not
-because a judge model thought it looked right. The rubric checks are mechanical too:
-unused imports via `ruff --select F401`, diff size via `git diff --shortstat`, no
-forbidden file edits, the existing tests still pass, no new dependencies, type
-annotations complete via mypy. The scorer is replayable from a saved JSONL trace, so a
-result can be re-derived rather than trusted.
+The controls also found a real fault during development: the reviewer had its own scope check, so
+runs with the guard switched off were still partly guarded. That check is gone.
 
-**Three replicates per cell.** Model APIs are non-deterministic even at `temperature = 0`,
-so one run is one sample, not a result. Every `(task, config, backend)` cell is run
-three times, and proportions are reported with Wilson score intervals at 95% rather
-than bare percentages.
+## How a run works
 
-## Failure has to be diagnosable
+```
+planner ─► coder ─► reviewer ─► guard ─► tester ─► scorer
+                      ▲  │         │         │
+                      │  ▼         ▼         ▼
+                      └─────── debugger ─────┘
+```
 
-A pass rate of 74% tells you nothing about why the other 26% failed. The taxonomy
-gives every failure a class — `syntax_error`, `off_by_one`, `infinite_loop`,
-`wrong_api`, `incomplete_fix` and a dozen more — grouped into seven families: logic,
-type, import, syntax, runtime kill, scope, and infrastructure. The matcher returns
-`exact`, `family`, `wrong` or `n/a`, and scores 1.0, 0.5, 0.0 or excludes the cell. A
-config that regresses from 72% to 66% can then be read: it broke three tasks in the
-scope family, which is a different fix than three logic errors.
+The planner decides which files may change. The coder proposes edits, the reviewer approves them, the
+guard inspects them and the tester runs the visible tests. A rejection or a failed test goes to the
+debugger, which has up to two attempts, and its new edits go back to the reviewer.
 
-## The four configurations
+## Scoring without a judge
 
-The stack is deliberately a series of one-component changes — no guards, then the
-self-healing retry loop, then the AST pre-edit guard, then Docker isolation on top —
-so each delta is attributable.
+A run succeeds only if three things hold: the original visible tests pass, tests the agent never saw
+pass, and every code check passes. The checks cover unused imports, new dependencies, edits outside
+the expected files, removed public functions and the size of the change.
 
-The **AST guard** is the interesting piece. It wraps the file-write tools: the edit is
-parsed with `tree-sitter`, the import graph is computed, and an edit that breaks a
-downstream consumer is blocked before it is written. The dashboard design shows what
-that looks like in practice on an OAuth2 migration — a hardcoded JWT secret blocked
-with the offending line quoted, a database migration written outside the task's scope
-blocked by scope analysis, a raw password log blocked on a third attempt, and the
-final patch allowed once all three guards passed.
+The agent's copy of the tests is thrown away before scoring, which is why rewriting them doesn't help.
 
-The **sandbox** is Docker-managed per task: `python:3.12-slim`, no network, auto-removed
-after the run, with `rlimits` on CPU seconds, memory, file descriptors and process count
-as the local fallback.
+## One change at a time
 
-## Reproducibility as an invariant
+The debug loop and the guard form a two-by-two design, so each can be measured alone and together.
+Docker is added last. An earlier design was missing the "both" step, so its final configuration
+changed two things at once and Docker's effect could not be separated.
 
-Every run records `prompt_hashes`, `config_hash`, `task_hash` and the model version.
-The rule the design follows is blunt: *a run from week 1 is comparable to a run from
-week 5 only if the hashes match.* The task suite is version-pinned on the same
-principle SWE-bench uses — you cannot quietly change the exam and keep the score.
+The guard rejects edits outside the planned files, removed definitions, dangerous calls such as
+`eval`, and embedded credentials. In Docker, code runs with no network, a read-only file system, an
+unprivileged user and limits on memory, CPU and processes.
 
-## What is in the repository
+## Reading the results honestly
 
-The public repository ships the measurement design: the architecture, the flow, the task
-design, the ablation configuration, the evaluation methodology, the failure taxonomy,
-the results template and a doc-completeness validator — 41 checks that keep the
-twelve-document specification self-consistent, resolving every relative link and
-asserting every required section is present. The harness, the 18 tasks and the
-configurations are built. It has been checked with scripted control agents, and no language model
-has been benchmarked with it yet. The screenshots show output from those control runs.
+Success rates come with 95% Wilson intervals, and configurations are compared on the same tasks with
+an exact McNemar test. With 18 tasks only large effects can be detected: at least six tasks must
+change in one direction, and none in the other.
+
+Failures are sorted into 18 classes in seven families, so a drop can be explained as well as counted.
+
+## Limits
+
+- No language model has been benchmarked yet.
+- The tasks are small, one to four Python files each, so results won't carry over directly to large
+  repositories.
+- The guard is a filter and can be bypassed. Docker is the real safety boundary.

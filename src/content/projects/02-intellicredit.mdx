@@ -2,7 +2,7 @@
 title: "IntelliCredit — Multi-Agent Credit Appraisal"
 year: 2026
 category: Fintech
-stack: [react, typescript, vite, recharts, d3, jspdf]
+stack: [python, langgraph, fastapi, react, typescript]
 githubUrl: "https://github.com/JustRK-07/IntelliCredit-Multi-Agent-Credit-Appraisal-via-Account-Aggregator-GSTR-Reconciliation-Counterfactual"
 thumbnail: "/images/projects/screens/intellicredit-appraisal.webp"
 images:
@@ -11,107 +11,95 @@ images:
   - "/images/projects/screens/intellicredit-evidence.webp"
 featured: true
 caseStudy: true
-summary: "India-Stack-native credit intelligence. A nine-node appraisal workflow — parallel spreading and GST verification, parallel reconciliation and buyer-concentration engines, then scoring, memo generation and counterfactual reasoning — built as a complete React front end over three fully worked borrower datasets."
-problem: "India's corporate loan appraisal takes 3–6 weeks and costs banks roughly ₹80,000 per file. Existing automation is shallow and, worse, unauditable: a score arrives with no way to trace a number back to the document it came from."
-approach: "Modelled the appraisal as a graph of nine nodes with two parallel groups, and built the analyst-facing surface around it: a nine-quarter GSTR-2A vs GSTR-3B reconciliation, buyer-concentration analysis, twelve ratio cards with sparklines, a Chain of Evidence that carries document, page, extraction method and confidence on every figure, a promoter-intelligence network, and a counterfactual engine that prices the path from a decline to an approval."
+summary: "Seven agents read a corporate loan application, check its documents against each other, score it and write the credit memo. Every figure points back to the input fields it came from."
+problem: "A credit file is a stack of documents that can each look fine alone. The trouble shows when you compare them: tax credit that suppliers never reported, or money that leaves and comes back within a week. And a score with no trail behind it is hard to defend."
+approach: "Built the appraisal as a LangGraph pipeline of seven agents, with four of them working side by side. The agents are rules and arithmetic, not language models, so the same file always gets the same answer. A search then looks for the smallest change that would improve the outcome, and confirms it by running the whole pipeline again."
 results:
-  - "Nine-node appraisal workflow with two parallel groups, surfaced as live per-agent progress"
-  - "Eight quarters of GSTR-2A vs GSTR-3B reconciliation per borrower, with variance and flagged quarters"
-  - "Chain of Evidence: document, page, extraction method and confidence on every ratio"
-  - "Counterfactual engine that prices a path to approval — repay ₹3 Cr of term debt for +8 points, DSCR 1.25× to 1.5× for +11"
-  - "Audit trail typed by actor, with human override and compliance badges on every state change"
-tech: [React 18, TypeScript, Vite, Tailwind, shadcn/ui, Recharts, D3, framer-motion, jsPDF, zod]
+  - "Three fictional sample companies come out as intended: 88.4 approve, 62.6 conditional, 0.9 reject"
+  - "Catches inflated tax credit, hidden sales, edited bank balances, circular payments and repeated bounces"
+  - "Every figure carries its formula and source fields, and a test checks that each one points at real input"
+  - "Suggests the smallest change that improves the outcome, such as cutting a loan from ₹900 lakh to ₹619 lakh"
+  - "29 backend tests pass, including one that no change can buy off suspected fraud"
+tech: [Python, LangGraph, FastAPI, Pydantic, python-docx, React 18, TypeScript, Vite, Tailwind, Recharts]
 metrics:
-  - { label: "workflow nodes", value: "9" }
-  - { label: "routes", value: "10" }
-  - { label: "datasets", value: "3" }
-  - { label: "LOC", value: "~11.9K" }
+  - { label: "agents", value: "7" }
+  - { label: "backend tests", value: "29" }
+  - { label: "sample companies", value: "3" }
 status: Public
 sortOrder: 3
 ---
 
-## The appraisal is a graph, not a pipeline
-
-Most of the work in a credit file is independent of the rest, and the sequence is wrong if you
-model it as a straight line. The workflow is nine nodes in two parallel groups:
+## The pipeline
 
 ```
-doc_parse ──┬─ fin_spread ──┐
-            └─ gst_verify ──┤
-                           ├─► promoter_intel ─► risk_score ─► cam_gen
-gstr_engine ┬─ buyer_engine ┘                          └─► counter_fact
+documents ──┬─ financials ──┐
+            ├─ GST ─────────┤
+            ├─ bank ────────┼─► risk ─► decision ─► memo
+            └─ site visit ──┘
 ```
 
-Spreading and GST verification run together; reconciliation and buyer-concentration run
-together; everything downstream waits on both. The front end renders the graph as it runs,
-with per-agent progress, so the analyst watches the file assemble rather than staring at a
-spinner.
+The documents agent checks that the file is complete. Four agents then work side by side, and the
+risk and decision agents use what they found. The web page shows each agent's result as it finishes.
 
-## Reconciliation is the part that earns the file
+| Agent | What it checks |
+| --- | --- |
+| Documents | Missing GST months or accounts, and bank balances that don't add up |
+| Financials | Debt cover (DSCR), leverage, liquidity, margin and collateral, with the new loan included |
+| GST | Tax credit claimed (GSTR-3B) against what suppliers reported (GSTR-2A), and declared sales against invoices (GSTR-1) |
+| Bank | Bounced payments, and money that returns to the same party within seven days |
+| Site visit | Phrases in the officer's notes, worth at most 10 points either way |
+| Risk | The Five Cs score |
+| Decision | Policy rules first, then the score |
 
-The GSTR-2A vs GSTR-3B view is the core: eight quarters per borrower, each carrying the
-supplier's claimed ITC against the invoice-level reality. The fraud dataset flags **5 of 8
-quarters**; the clean one flags none; the borderline one flags one. A flagged quarter is
-where a supplier's claimed credit and their filed return disagree, and that disagreement is
-the thing a credit committee cannot see by reading a spreadsheet.
+## Why there is no language model in it
 
-## Chain of Evidence
+A credit decision has to be repeatable. These agents are rules and arithmetic, so the same file
+always gets the same answer. A trained default model would need the outcomes of past loans, which
+this project doesn't have, so the score is a policy scorecard and says so.
 
-Every ratio carries its own provenance — the document it came from, the page, the extraction
-method and a confidence score — and the UI renders that as a citation badge rather than a
-footnote. Twelve ratio cards per borrower, each with a four-point sparkline and a year-on-year
-delta, all of them traceable.
+The Five Cs are weighted: capacity 30%, character 25%, capital 20%, collateral 15% and conditions 10%.
 
-This is the difference between an automated score and an auditable one. A score with no
-provenance is a number a credit officer has to re-derive by hand; a score with provenance is
-a number they can defend.
+| Score | Outcome |
+| --- | --- |
+| 75 or more | Approve |
+| 50 to 75 | Conditional |
+| Below 50 | Reject |
 
-## Counterfactual reasoning
+Some findings override the score. Suspected tax-credit fraud, circular trading, an edited bank
+statement, negative net worth, a wilful defaulter or a DSCR below 1 always reject. Any high-severity
+finding turns an approval into a conditional one.
 
-A decline is only useful if it comes with a way out. The counterfactual engine takes the
-appraisal and prices the changes that would flip it, each with its impact, difficulty and
-timeframe:
+## Three sample companies
 
-| Action | Impact | Difficulty | Timeframe |
-| --- | --- | --- | --- |
-| Repay ₹3 Cr of term debt — D/E 1.85× → 1.5× | +8 points | medium | 6 months |
-| Cost optimisation — DSCR 1.25× → 1.5× | +11 points | hard | 9 months |
-| Diversify buyers — top 3 below 35% | +6 points | medium | 12 months |
-| Clear delayed MCA filings | +4 points | easy | 2 months |
+All three are fictional and written for this project.
 
-The borrower gets a roadmap, not a verdict.
+| Company | Result | Why |
+| --- | --- | --- |
+| Kaveri Weaves | 88.4, approve | DSCR of 1.56 and spread-out buyers |
+| Hosahalli Agro Foods | 62.6, conditional | One buyer is 46% of sales |
+| Northgate Exim | 0.9, reject | Tax credit 38% above suppliers' filings, and 27% of receipts are circular |
 
-## The audit trail is part of the product
+## What would change the answer
 
-Not a log file — a typed record. Every event carries an actor, an actor type
-(`ai_agent`, `human`, `system`), an action type, the module it touched, a confidence, and the
-previous and new value. Human overrides are first-class objects with their own workflow
-stage and compliance badge. When a file is challenged, the trail answers who changed what,
-when, and on whose authority.
+For anything short of an approval, the pipeline tries four changes: a smaller loan, a longer tenor,
+more collateral, or more promoter equity. For each it searches for the smallest amount that improves
+the outcome by one step, then confirms it by re-running all seven agents.
 
-## Promoter intelligence
+For Hosahalli Agro Foods, cutting the loan from ₹900 lakh to ₹619 lakh turns a conditional into an
+approval. For Northgate Exim no single change is enough.
 
-A D3 force-directed graph over promoter and counterparty relationships, with shell-company
-and NPA-linked nodes flagged. Promoter reputation is one of the strongest predictors in a
-credit file and one of the hardest to get at in a structured form.
+## Evidence behind every figure
 
-## The memo
+Each figure is stored with its formula and the exact input fields it used. DSCR, for example, lists
+the EBITDA, tax, interest and repayment fields it was computed from. The memo, a Word document, ends
+with the same evidence table.
 
-The Credit Appraisal Memo is assembled in six sections — executive summary, business
-overview, financial analysis, promoter assessment, collateral assessment and risk
-mitigation — with the fraud dataset swapping in a *fraud indicators* section and the
-conditional dataset adding *conditions for approval*. Export is client-side jsPDF, with one
-module per section.
+## Limits
 
-## What is in the repository
-
-The screenshots show the newest part, the Live Appraisal page. It runs a Python backend of seven
-agents on fictional sample companies. The sections above describe the interface demo, which uses
-prepared data.
-
-That front end is a React 18 + TypeScript + Vite SPA, roughly 11,900
-lines across 10 routes and 12 page components, with about 1,800 lines of worked data for
-three borrowers — an approve, a fraud and a conditional case — and a `DatasetContext` that
-switches between them. `BACKEND_INTEGRATION_SPEC.md` documents the service architecture this
-surface is built against; the specification is explicit that the shipped data path is demo
-mode, and the front end is written against the typed contracts that mode will replace.
+- Only the Live Appraisal page uses the backend. The other screens are an interface demo with
+  prepared data, and say so.
+- Input is structured JSON. There is no PDF reading, and no live link to Account Aggregator, GSTN or
+  credit bureaus.
+- The thresholds and weights are reasonable defaults, not calibrated on real loans.
+- It is a prototype built for a hackathon at IIT Hyderabad in March 2026. A credit officer must
+  review every recommendation.
