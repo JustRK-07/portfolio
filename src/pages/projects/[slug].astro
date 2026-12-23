@@ -124,9 +124,12 @@ const paperJsonLd = pub && {
       </header>
 
       {cover && (
-        <a href={cover.src} class="shot cover" data-shot>
-          <img src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} />
-        </a>
+        <figure>
+          <a href={cover.src} class="shot cover" data-shot>
+            <img src={cover.src} alt={cover.alt} width={cover.width} height={cover.height} />
+          </a>
+          <figcaption aria-hidden="true">{cover.alt}</figcaption>
+        </figure>
       )}
 
       {data.metrics && data.metrics.length > 0 && (
@@ -161,11 +164,14 @@ const paperJsonLd = pub && {
       {thumbs.length > 0 && (
         <section class="screens" aria-labelledby="screens-h">
           <h2 id="screens-h">Screens</h2>
-          <div class:list={['thumbs', { tall }]} style={`--n: ${tall ? thumbs.length : thumbs.length === 2 || thumbs.length === 4 ? 2 : 3}`}>
+          <div class:list={['thumbs', { tall }]} data-count={thumbs.length}>
             {thumbs.map((s) => (
-              <a href={s.src} class="shot" data-shot>
-                <img src={s.src} alt={s.alt} width={s.width} height={s.height} loading="lazy" />
-              </a>
+              <figure>
+                <a href={s.src} class="shot" data-shot>
+                  <img src={s.src} alt={s.alt} width={s.width} height={s.height} loading="lazy" />
+                </a>
+                <figcaption aria-hidden="true">{s.alt}</figcaption>
+              </figure>
             ))}
           </div>
         </section>
@@ -177,6 +183,10 @@ const paperJsonLd = pub && {
           <nav aria-label="In this section">
             {sections.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}
           </nav>
+          <details class="jump">
+            <summary>Jump to a section</summary>
+            {sections.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}
+          </details>
         </div>
         <div class="prose-case"><Content /></div>
       </section>
@@ -219,6 +229,18 @@ const paperJsonLd = pub && {
 
 <script>
   // Screenshots open in place; without JavaScript they are plain links to the image.
+  document.querySelectorAll('.jump a').forEach((a) => a.addEventListener('click', () => a.closest('details')!.removeAttribute('open')));
+
+  // Marks the section being read in the side list.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.aside nav a')];
+  const heads = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1)))!);
+  const mark = () => {
+    const now = heads.findLastIndex((h) => h.getBoundingClientRect().top < 160);
+    links.forEach((a, i) => (i === now ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+  };
+  addEventListener('scroll', mark, { passive: true });
+  mark();
+
   const viewer = document.querySelector<HTMLDialogElement>('[data-viewer]')!;
   const shots = [...document.querySelectorAll<HTMLAnchorElement>('[data-shot]')];
   const img = viewer.querySelector('img')!;
@@ -281,10 +303,16 @@ const paperJsonLd = pub && {
   .results li { max-width: 66ch; padding: 12px 0; border-top: 1px solid var(--cream-300); }
   .results li:first-child { padding-top: 0; border-top: 0; }
   .film video { width: min(300px, 100%); border-radius: 6px; background: var(--cream-200); }
-  figcaption { margin-top: 10px; font-size: 0.88rem; color: var(--ink-500); }
+  figcaption { max-width: 72ch; margin-top: 10px; font-size: 0.88rem; line-height: 1.5; color: var(--ink-500); }
 
   .screens { margin-top: 72px; }
-  .thumbs { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 16px; margin-top: 20px; }
+  /* Six columns, so any count from one to six fills its rows evenly. */
+  .thumbs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 28px 18px; margin-top: 20px; }
+  .thumbs figure { grid-column: span 2; }
+  .thumbs:is([data-count='1'], [data-count='2'], [data-count='4']) figure,
+  .thumbs[data-count='5'] figure:nth-child(n + 4) { grid-column: span 3; }
+  .thumbs.tall { max-width: 760px; }
+  .thumbs.tall figure { grid-column: span 2; }
   .thumbs:not(.tall) img { aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
 
   .deep { margin-top: 88px; padding-top: 48px; border-top: 1px solid var(--line-strong); }
@@ -292,23 +320,38 @@ const paperJsonLd = pub && {
   .aside nav { display: grid; gap: 2px; margin-top: 14px; font-size: 0.88rem; line-height: 1.35; }
   .aside nav a { padding: 5px 0; color: var(--ink-500); }
   .aside nav a:hover { color: var(--orange-600); }
+  .aside nav a[aria-current] { color: var(--ink-900); font-weight: 600; }
+  .jump { display: none; }
 
   .prose-case { max-width: 66ch; line-height: 1.7; }
   .prose-case :global(> * + *) { margin-top: 1em; }
-  .prose-case :global(h2), .prose-case :global(h3) { scroll-margin-top: 96px; margin-top: 2em; font-family: 'Fraunces', Georgia, serif; font-size: 1.2rem; font-weight: 600; }
+  .prose-case :global(h2), .prose-case :global(h3) { scroll-margin-top: 96px; margin-top: 2.6em; font-family: 'Fraunces', Georgia, serif; font-size: 1.35rem; font-weight: 600; line-height: 1.3; }
+  .prose-case :global(h3) { margin-top: 1.8em; font-size: 1.12rem; }
   .prose-case :global(h2:first-child) { margin-top: 0; }
   .prose-case :global(a) { color: var(--orange-600); text-decoration: underline; text-underline-offset: 3px; }
   .prose-case :global(strong) { color: var(--ink-900); }
   .prose-case :global(code) { padding: 1px 5px; border-radius: 3px; background: var(--cream-200); font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: 0.88em; overflow-wrap: anywhere; }
-  .prose-case :global(pre) { overflow-x: auto; padding: 16px 18px; border-radius: 6px; font-size: 0.9rem; }
+  .prose-case :global(pre) { overflow-x: auto; margin-block: 1.5em; padding: 18px 20px; border-radius: 6px; font-size: 0.86rem; line-height: 1.6; }
   .prose-case :global(pre code) { padding: 0; background: none; overflow-wrap: normal; }
   .prose-case :global(ul) { padding-left: 1.3em; list-style: disc; }
   .prose-case :global(ol) { padding-left: 1.3em; list-style: decimal; }
   .prose-case :global(li) { margin: 0.4em 0; }
-  /* Wide tables scroll sideways on their own instead of crushing the columns. */
-  .prose-case :global(table) { display: block; overflow-x: auto; border-collapse: collapse; font-size: 0.93rem; line-height: 1.5; }
-  .prose-case :global(th), .prose-case :global(td) { min-width: 104px; padding: 10px 18px 10px 0; border-bottom: 1px solid var(--cream-300); text-align: left; vertical-align: top; }
+  /* A shaded edge shows when there is more of a wide table to the side. */
+  .prose-case :global(.table-box) {
+    overflow-x: auto; margin-block: 1.5em; border-block: 1px solid var(--line-strong);
+    background:
+      linear-gradient(to right, var(--cream-100) 40%, transparent) left / 32px 100% no-repeat local,
+      linear-gradient(to left, var(--cream-100) 40%, transparent) right / 32px 100% no-repeat local,
+      linear-gradient(to right, var(--line-strong), transparent) left / 10px 100% no-repeat scroll,
+      linear-gradient(to left, var(--line-strong), transparent) right / 10px 100% no-repeat scroll;
+  }
+  .prose-case :global(table) { width: 100%; border-collapse: collapse; font-size: 0.93rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .prose-case :global(th), .prose-case :global(td) { min-width: 84px; padding: 11px 18px 11px 0; border-bottom: 1px solid var(--cream-300); text-align: left; vertical-align: top; }
+  .prose-case :global(tr:last-child td) { border-bottom: 0; }
+  .prose-case :global(th:last-child), .prose-case :global(td:last-child) { padding-right: 0; }
   .prose-case :global(th) { color: var(--ink-900); font-weight: 600; }
+  .prose-case :global(blockquote) { margin-block: 1.5em; padding: 14px 18px; border-left: 3px solid var(--orange-600); border-radius: 0 6px 6px 0; background: var(--cream-200); }
+  .prose-case :global(figcaption) { margin-top: 10px; font-size: 0.88rem; color: var(--ink-500); }
   .prose-case :global(td code) { white-space: nowrap; }
 
   .next { margin: 96px 0 72px; border-block: 1px solid var(--line-strong); }
@@ -332,6 +375,9 @@ const paperJsonLd = pub && {
     .split { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 44px; }
     .aside { position: static; }
     .aside nav { display: none; }
+    .jump { display: block; margin-top: 14px; border-block: 1px solid var(--cream-300); }
+    .jump summary { padding: 12px 0; font-weight: 500; cursor: pointer; }
+    .jump a { display: block; padding: 10px 0; border-top: 1px solid var(--cream-300); }
     .metrics { grid-template-columns: 1fr 1fr; }
     .metrics > div { padding: 12px 0; }
     .deep { margin-top: 64px; gap: 22px; }
@@ -339,7 +385,10 @@ const paperJsonLd = pub && {
   @media (max-width: 600px) {
     .wrap { width: calc(100% - 40px); }
     .intro { padding: 20px 0 28px; }
-    .thumbs { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .thumbs:not(.tall) figure:nth-child(n) { grid-column: 1 / -1; }
+    .thumbs.tall { gap: 10px; }
+    .thumbs.tall figcaption { display: none; }
+    .prose-case :global(pre) { margin-inline: -20px; padding: 16px 20px; border-radius: 0; font-size: 0.76rem; }
     .prose-case :global(h2), .prose-case :global(h3) { scroll-margin-top: 84px; }
     .bar { flex-wrap: wrap; }
     .bar p { flex-basis: 100%; }

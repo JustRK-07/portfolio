@@ -26,9 +26,9 @@ partner:
   founded: 1880
   tagline: "steel wire transformation · coatings · tyre reinforcement"
   url: "https://www.bekaert.com/en/home"
-  description: "Founded in 1880 by Leo Leander Bekaert in Zwevegem, Belgium, Bekaert is a technology-driven steel wire transformation and coating business, with competencies in metal-forming and surface coating. It is a global supplier of tyre reinforcement steel cord, wire rope and advanced wire solutions, and is listed on Euronext Brussels. The AGV platform below was built as an industry engagement with Bekaert."
+  description: "Founded in 1880 by Leo Leander Bekaert in Zwevegem, Belgium, Bekaert is a technology-driven steel wire transformation and coating business, with competencies in metal-forming and surface coating. It is a global supplier of tyre reinforcement steel cord, wire rope and advanced wire solutions, and is listed on Euronext Brussels. This AGV platform was built as an industry engagement with Bekaert."
 summary: "Hardware and electrical design for a 90 kg four-wheel AGV: motor, driver and battery sizing, encoder-closed-loop wheel-speed sync on STM32, and the live operator dashboard that runs the platform."
-problem: "A line-following AGV has to hold a straight line on a 152 mm wheelbase while carrying its own compute and power. Choosing the drive chain by catalogue number is not enough — motor torque, driver headroom, pack voltage and thermal margin all have to close against the same mass budget, and the operator needs to see encoder, LiDAR and camera state while the machine is moving."
+problem: "A line-following AGV has to hold a straight line on 152 mm wheels while carrying its own compute and power. Choosing the drive chain by catalogue number is not enough — motor torque, driver headroom, pack voltage and thermal margin all have to close against the same mass budget, and the operator needs to see encoder, LiDAR and camera state while the machine is moving."
 approach: "The team sized the whole chain from a 90 kg target: 97–98 kg design mass with a 25 kg chassis, four 21 Nm motors on independent drivers, and a 2S4P LiFePO4 pack for 6–8 hours of duty. Encoder feedback closes the loop in firmware, so all four wheels are driven to a commanded speed rather than a raw PWM value, which is what makes the straight line straight."
 results:
   - "97–98 kg design mass closed against a 90 kg target, 25 kg of it chassis"
@@ -162,7 +162,7 @@ to the frame that caused it.
 
 ## On the rover
 
-<figure class="my-6">
+<figure>
   <video
     controls
     muted
@@ -175,7 +175,7 @@ to the frame that caused it.
     <source src="/videos/bekaert-agv-01.mp4" type="video/mp4" />
     Your browser does not support the video tag.
   </video>
-  <figcaption class="meta mt-3">AGV on the bench — drive train, encoder feedback and the operator dashboard.</figcaption>
+  <figcaption>AGV on the bench — drive train, encoder feedback and the operator dashboard.</figcaption>
 </figure>
 
 ## Status

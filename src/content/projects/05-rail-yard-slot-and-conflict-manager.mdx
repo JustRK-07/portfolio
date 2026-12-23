@@ -1,5 +1,5 @@
 ---
-title: "Rail Yard Slot & Conflict Manager"
+title: "Rail Yard Slot & Conflict Manager — Double-Booking Refused by the Database"
 year: 2026
 category: Full-Stack
 stack: [java, spring-boot, angular, postgresql, docker]
@@ -16,7 +16,7 @@ problem: "Dispatchers assign trains to yard tracks, and the conflict check has t
 approach: "Push the invariant into the database: a partial GiST exclusion constraint over a half-open tstzrange on the effective occupancy window, keyed on yard and track. Setup and clearance buffers are applied before the window is stored, and a set of CHECK constraints bounds the window so no writer can bypass the exclusion constraint with an infinity bound."
 results:
   - "No-overlap invariant enforced by PostgreSQL — conflicting writes are rejected regardless of application race"
-  - "Half-open `[)` ranges, so back-to-back reservations on one track are legal"
+  - "Half-open time ranges, so back-to-back reservations on one track are legal"
   - "Five CHECK constraints bound the effective occupancy window to ±24 h around the scheduled window"
   - "Testcontainers against real PostgreSQL 17 — exclusion-constraint behaviour cannot be reproduced on an in-memory substitute"
   - "RFC-style error envelope with a correlation ID propagated into the logs via MDC"
@@ -72,13 +72,19 @@ trivially — it overlaps nothing because it ends after the end of time.
 So the effective occupancy window is bounded by five CHECK constraints:
 
 ```sql
-CONSTRAINT ck_reservations_schedule       CHECK (scheduled_departure > scheduled_arrival),
-CONSTRAINT ck_reservations_occupancy       CHECK (occupied_until > occupied_from),
-CONSTRAINT ck_reservations_arrival_buffer  CHECK (occupied_from <= scheduled_arrival),
-CONSTRAINT ck_reservations_departure_buffer CHECK (occupied_until >= scheduled_departure),
-CONSTRAINT ck_reservations_buffer_bounds   CHECK (
-    occupied_until <= scheduled_departure + INTERVAL '24 hours'
-    AND occupied_from  >= scheduled_arrival  - INTERVAL '24 hours')
+CONSTRAINT ck_reservations_schedule
+    CHECK (scheduled_departure > scheduled_arrival),
+CONSTRAINT ck_reservations_occupancy
+    CHECK (occupied_until > occupied_from),
+CONSTRAINT ck_reservations_arrival_buffer
+    CHECK (occupied_from <= scheduled_arrival),
+CONSTRAINT ck_reservations_departure_buffer
+    CHECK (occupied_until >= scheduled_departure),
+CONSTRAINT ck_reservations_buffer_bounds
+    CHECK (
+        occupied_until <= scheduled_departure + INTERVAL '24 hours'
+        AND occupied_from >= scheduled_arrival - INTERVAL '24 hours'
+    )
 ```
 
 The last one is the point: it stops a buggy *or compromised* writer from parking a

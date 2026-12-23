@@ -21,6 +21,11 @@ results:
   - "Six hand-written transaction-graph detectors: collection, high-risk jurisdiction, layering, structuring, round-trip and rapid activity"
   - "Six curated FinCEN / FATF / PMLA reference documents injected into the generation prompt"
 tech: [FastAPI, Python 3.11, SQLAlchemy 2, Ollama (Llama 3.1 8B), React 18, TypeScript, React Flow 11, ReportLab]
+metrics:
+  - { label: "agents", value: "5" }
+  - { label: "graph detectors", value: "6" }
+  - { label: "sample transactions", value: "240" }
+  - { label: "claim tolerance", value: "1%" }
 status: Public
 sortOrder: 8
 ---
@@ -38,13 +43,13 @@ the sentence makes.
 
 ## The five agents
 
-| # | Agent | Uses a model? | Job |
-| --- | --- | --- | --- |
-| 1 | Data Analyst | No | Pull the alert and customer, run the aggregate SQL, flag five suspicious patterns |
-| 2 | Compliance Specialist | Ollama, rule-based fallback | Classify the typology and assign the FinCEN activity code |
-| 3 | Narrative Writer | Ollama, template fallback | Draft the narrative, then apply the constitutional checks |
-| 4 | Fact Checker | **No** | Extract the claims, verify each one, annotate what needs review |
-| 5 | Editor | Ollama, rule-based fallback | Grammar and style only — no new information |
+| Agent | Uses a model? | Job |
+| --- | --- | --- |
+| Data Analyst | No | Pull the alert and customer, run the aggregate SQL, flag five suspicious patterns |
+| Compliance Specialist | Ollama, rule-based fallback | Classify the typology and assign the FinCEN activity code |
+| Narrative Writer | Ollama, template fallback | Draft the narrative, then apply the constitutional checks |
+| Fact Checker | **No** | Extract the claims, verify each one, annotate what needs review |
+| Editor | Ollama, rule-based fallback | Grammar and style only — no new information |
 
 The orchestration is a plain async sequence with a progress callback in fixed bands
 (0–20 / 20–40 / 40–70 / 70–90 / 90–100 %), and the front end polls the task endpoint

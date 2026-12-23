@@ -44,16 +44,22 @@ const alts: Record<string, string> = {
   'signhear/1': 'Meeting mode, with panels for you, the other participant, the transcription and the signs',
 
   // NHAI Netra — mobile field verification
-  'nhai-netra/0': 'NHAI field operations check-in screen with the biometric pipeline, 94% average trust, 28 successes and the offline ledger notice',
-  'nhai-netra/1': 'Tamper-evident SHA-256 ledger history showing four check-ins with trust scores 91–95 and their chain links',
-  'nhai-netra/2': 'Cloud synchronization screen confirming 4 records synced successfully',
-  'nhai-netra/3': 'Alternate check-in screen with status bar and same biometric pipeline',
+  'nhai-netra/0': 'Check-in, with the average trust score and number of successes',
+  'nhai-netra/1': 'History: each check-in with its trust score and place in the hash chain',
+  'nhai-netra/2': 'Sync: four records sent to the server',
 
   // Bekaert AGV — chassis and telemetry
   'bekaert-agv/0': 'AGV chassis monitor showing per-motor driver, PWM, direction and encoder counts',
+  'bekaert-agv/1': 'Drive view: wheel speeds above the line-tracking camera, here with a simulated feed',
+  'bekaert-agv/2': 'Wheel speed over time: target against measured for the left and right sides',
+  'bekaert-agv/3': 'Motor test: drive each side alone, by encoder speed or raw power',
+  'bekaert-agv/4': 'LiDAR safety: nearest obstacle, and the stop, slow and clear zones',
+  'bekaert-agv/5': 'Recording: saves camera frames with a log, to trace a fault later',
 
   // Innovelty AI — novelty assessment
   'innovelty-ai/0': 'The novelty checker: the six-step pipeline from an idea to a filing decision',
+  'innovelty-ai/1': 'The idea form filled in, using the AGV project as the example',
+  'innovelty-ai/2': 'Admin view, where the search index can be rebuilt',
 };
 
 export const projectImageAlt = (slug: string, index: number, title: string): string =>

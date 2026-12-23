@@ -21,6 +21,11 @@ results:
   - "Provenance filtered down to the incidents that were actually recalled"
   - "A memory-free baseline control that returns the same agent's answer with confidence 0, so the memory can be measured rather than assumed"
 tech: [TypeScript, Python, FastAPI, Next.js 15, React 19, GPT-4o, Hindsight Cloud, Radix UI, Tailwind]
+metrics:
+  - { label: "past incidents", value: "11" }
+  - { label: "incident patterns", value: "4" }
+  - { label: "confidence factors", value: "4" }
+  - { label: "backend tests", value: "17" }
 status: Public
 sortOrder: 7
 ---
@@ -55,14 +60,16 @@ This is the part that matters. The model is never asked how sure it is. The scor
 out of the recalled memory:
 
 ```
-successRatio    = s / (s + f)                       # resolved vs. failed
-evidenceFactor  = min(1, n / 3)                      # 3+ incidents = full weight
-freshnessFactor = { stable 1.0, strengthening 1.0,
-                    weakening 0.5, stale 0.6 }
-recencyFactor   = clamp(1 − daysSinceLastEvidence / 90, 0.4, 1.0)
+success   = worked / (worked + failed)
+evidence  = min(1, incidents / 3)
+freshness = 1.0 stable or strengthening
+            0.6 stale
+            0.5 weakening
+recency   = 1 − days since last evidence / 90
+            (kept between 0.4 and 1.0)
 
-confidence = round(100 × successRatio × evidenceFactor
-                      × freshnessFactor × recencyFactor)
+confidence = 100 × success × evidence
+                 × freshness × recency
 ```
 
 Bands: ≥70 high, 40–69 medium, below 40 low. With no supporting incidents at all the
@@ -81,13 +88,13 @@ failures, stable, 26 days old — scores **71**. Add two failures and the trend 
 weakening: the same cluster now scores **32**, a *low* band recommendation. Nothing about
 the fix changed; the memory changed.
 
-| Cluster | n | s / f | Freshness | Score |
-| --- | --- | --- | --- | --- |
-| Pre-migration rate-limit | 4 | 4 / 0 | stable | **71** |
-| Database | 2 | 2 / 0 | stable | **53** |
-| Rate-limit | 6 | 4 / 2 | weakening | **32** |
-| Memory | 2 | 1 / 1 | stable | **18** |
-| TLS | 1 | 1 / 0 | stable | **15** |
+| Cluster | Worked / failed | Freshness | Score |
+| --- | --- | --- | --- |
+| Pre-migration rate-limit | 4 / 0 | stable | **71** |
+| Database | 2 / 0 | stable | **53** |
+| Rate-limit | 4 / 2 | weakening | **32** |
+| Memory | 1 / 1 | stable | **18** |
+| TLS | 1 / 0 | stable | **15** |
 
 ## Refusing a fix that has already failed
 
@@ -96,7 +103,7 @@ list: if a mitigation has any recorded failure, it is surfaced with an explanati
 and why it failed, rather than being quietly proposed again. The seed makes it concrete —
 restarting pods is a recorded failure, adding an LRU cache is a recorded success.
 
-Second, the arithmetic does the same work quietly: `successRatio` falls as failures
+Second, the arithmetic does the same work quietly: the success ratio falls as failures
 accumulate, and once the trend flips to weakening the freshness factor halves on top of
 that.
 
@@ -115,8 +122,7 @@ control — it makes the memory's contribution measurable instead of assumed, an
 you find out whether the agent would have said the same thing anyway.
 
 The agent's persona is deliberately cautious — skepticism 4, literalism 5, empathy 2 on a
-five-point scale, with the operating principle that evidence outranks instinct. It sees
-masked account identifiers and a small sample of transactions, never the raw corpus.
+five-point scale, with the operating principle that evidence outranks instinct.
 
 ## Scope
 

@@ -9,7 +9,6 @@ images:
   - "/images/projects/screens/nhai-netra.webp"
   - "/images/projects/screens/nhai-netra-3.webp"
   - "/images/projects/screens/nhai-netra-4.webp"
-  - "/images/projects/screens/nhai-netra-2.webp"
 featured: true
 caseStudy: true
 summary: "Offline-first attendance app for highway field crews. Face detection, anti-spoof liveness and face matching all run on the phone; records go into a SHA-256 hash-chained ledger and sync to the cloud when a network is available."
@@ -22,6 +21,11 @@ results:
   - "SHA-256 hash-chained ledger: the server recomputes the chain and refuses a batch that has been altered"
   - "FastAPI and DynamoDB backend with fraud flags and audit logs, plus a React dashboard for supervisors"
 tech: [Expo 54, React Native 0.81, react-native-fast-tflite, react-native-vision-camera, SQLite, zustand, zod, FastAPI, DynamoDB, React 19, recharts, Tailwind 4]
+metrics:
+  - { label: "on-device models", value: "3" }
+  - { label: "total model size", value: "<10 MB" }
+  - { label: "trust to accept", value: "80+" }
+  - { label: "face embedding", value: "512-D" }
 status: Private
 sortOrder: 10
 ---
