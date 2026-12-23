@@ -1,21 +1,13 @@
 ---
 // Full-width featured project: real workshop footage behind a 3D rover that
 // sits on top of the page and overlaps the lower edge of the scene.
-import CategoryPill from './CategoryPill.astro';
 
 export interface Props {
-  index: number;
-  total: number;
   title: string;
   slug: string;
-  year: number;
-  category: string;
   summary: string;
-  metric: { label: string; value: string };
-  partner?: { name: string; url: string };
 }
-const { index, total, title, slug, year, category, summary, metric, partner } = Astro.props;
-const pad = (n: number) => String(n).padStart(2, '0');
+const { title, slug, summary } = Astro.props;
 
 const parts = [
   { id: 'camera', name: 'Camera', fact: 'Looks down at 45° from the mast to find the tape line ahead.' },
@@ -44,24 +36,15 @@ const hint = 'Drag the rover to turn it, or pick a part.';
   ></canvas>
 
   <div class="copy">
-    <div class="flex items-center gap-3 mb-4">
-      <span class="count">{pad(index)} / {pad(total)}</span>
-      <CategoryPill label={category} />
-    </div>
-    <h3 class="font-display font-extrabold text-3xl lg:text-4xl tracking-tight leading-[1.05] text-balance mb-4">
+    <h3 class="font-display font-semibold text-3xl tracking-tight leading-tight mb-3">
       <a href={`/projects/${slug}/`}>{title}</a>
     </h3>
     <p class="summary text-pretty">{summary}</p>
-    <p class="facts">
-      <span><b>{metric.value}</b> {metric.label}</span>
-      <span>{year}</span>
-      {partner && <a href={partner.url} target="_blank" rel="noreferrer noopener" aria-label={`Partner: ${partner.name}`}>{partner.name} ↗</a>}
-    </p>
     <a href={`/projects/${slug}/`} class="view">View project →</a>
     <div class="controls" data-agv-controls hidden>
-      <div class="flex flex-wrap gap-2" role="group" aria-label="AGV parts">
+      <div class="parts" role="group" aria-label="AGV parts">
         {parts.map((p) => (
-          <button type="button" class="btn" aria-pressed="false" data-agv-part={p.id} data-fact={p.fact}>{p.name}</button>
+          <button type="button" class="part" aria-pressed="false" data-agv-part={p.id} data-fact={p.fact}>{p.name}</button>
         ))}
       </div>
       <p class="fact" aria-live="polite" data-agv-fact>{hint}</p>
@@ -98,19 +81,14 @@ const hint = 'Drag the rover to turn it, or pick a part.';
   }
   canvas:active { cursor: grabbing; }
   /* Drags that start over the text still reach the rover. */
-  .copy { position: relative; pointer-events: none; width: 46%; min-height: 540px; padding: 40px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .copy { position: relative; pointer-events: none; width: 46%; min-height: 460px; padding: 40px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
   .copy a, .copy button { pointer-events: auto; }
   h3, h3 a { color: var(--cream-50); }
   h3 a:hover { color: var(--orange-300); }
-  .count { font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: 0.875rem; color: var(--orange-300); }
   .summary { color: #ddd6c9; }
-  .facts { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 18px 0; font-size: 0.9rem; color: #c9c1b3; }
-  .facts b { color: var(--cream-50); font-weight: 600; }
-  .facts a { color: var(--orange-300); }
-  .facts a:hover { text-decoration: underline; }
-  .view { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 4px; background: var(--orange-600); color: #fff; font-weight: 500; transition: background 200ms ease; }
-  .view:hover { background: #a93a19; }
-  .controls { margin-top: 26px; }
+  .view { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; color: var(--orange-300); font-weight: 500; }
+  .view:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .controls { margin-top: 18px; }
   .fact { margin-top: 12px; min-height: 2.9em; font-size: 0.9rem; line-height: 1.45; color: #ddd6c9; }
   .tools { position: absolute; top: 14px; right: 14px; display: flex; gap: 8px; }
   .btn {
@@ -119,7 +97,10 @@ const hint = 'Drag the rover to turn it, or pick a part.';
     transition: background 200ms ease, border-color 200ms ease;
   }
   .btn:hover { border-color: var(--orange-300); }
-  .btn[aria-pressed='true'] { background: var(--orange-600); border-color: var(--orange-600); }
+  .parts { display: flex; flex-wrap: wrap; gap: 0 18px; }
+  .part { min-height: 36px; font-size: 0.9rem; color: #ddd6c9; border-bottom: 1px solid transparent; }
+  .part:hover { color: #fff; }
+  .part[aria-pressed='true'] { color: #fff; border-color: var(--orange-300); }
   .btn.go { background: var(--orange-600); border-color: var(--orange-600); color: #fff; }
   .btn.go:hover { background: #a93a19; }
   .pad { position: absolute; right: 14px; bottom: 14px; display: flex; gap: 8px; }
@@ -130,7 +111,7 @@ const hint = 'Drag the rover to turn it, or pick a part.';
   .pad button:hover { border-color: var(--orange-300); }
   .pad button[data-on] { background: var(--orange-600); border-color: var(--orange-600); }
   .scene :focus-visible { outline-color: var(--orange-300); }
-  @media (pointer: coarse) { .btn { min-height: 44px; } }
+  @media (pointer: coarse) { .btn, .part { min-height: 44px; } }
 
   @media (max-width: 767px) {
     .scene { --stage: 400px; --over: 0px; padding-top: var(--stage); background: var(--ink-900); border-radius: 6px; }

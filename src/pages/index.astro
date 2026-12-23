@@ -13,8 +13,7 @@ const patents = (await getCollection('patents')).sort(
 );
 
 const scene = projects.find((p) => p.data.model === 'agv')!;
-const lead = projects.filter((p) => p !== scene).slice(0, 2);
-const rest = projects.filter((p) => p !== scene && !lead.includes(p));
+const rest = projects.filter((p) => p !== scene);
 const split = (t: string) => t.split(' — ');
 
 // One plain sentence per project; the full summary lives on the project page.
@@ -29,6 +28,12 @@ const short: Record<string, string> = {
   '08-signhear': 'Spoken English to animated SignWriting, fully offline.',
   '09-nhai-netra': 'Face-recognition attendance that works without a network.',
   '11-innovelty-ai': 'Scores how new an invention is, claim by claim.',
+};
+// Shown at the end of a row when there is something better to say than the category.
+const note: Record<string, string> = {
+  '01-adv-cad-validation': 'With ISGEC',
+  '04-foretell-vista': 'With Yantrikisoft',
+  '11-innovelty-ai': 'IEEE paper',
 };
 const work: Record<string, { did: string; line: string }> = {
   '01-genxa-solutions-swe-intern': { did: 'Software engineering intern', line: 'Worked on the core idea and architecture of a TypeScript WebRTC SDK. Median latency under 200 ms, and client integration cut from 4–5 days to under 2 hours.' },
@@ -83,16 +88,13 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
 
   <main id="main-content" class="wrap">
     <section id="about" class="hero">
-      <h1>I build backends, AI agents and the <a href="#work" class="tape">occasional robot.</a></h1>
-      <div class="intro">
-        <p>
-          I’m Rushabh, a computer science student at VIT Pune. I’ve shipped a WebRTC SDK and a voice platform at Genxa Solutions, and work on industry projects with ISGEC and Bekaert.
-        </p>
-        <p class="open">Open to software engineering internships for 2027.</p>
-        <div class="cta">
-          <a href={`mailto:${email}`} class="primary">Email me</a>
-          {links.map(([n, h]) => <a href={h} {...ext(h)}>{n}</a>)}
-        </div>
+      <h1>I’m Rushabh. <span>I build backends, AI agents and the <a href="#work" class="tape">occasional robot.</a></span></h1>
+      <p>
+        Computer science student at VIT Pune. I’ve shipped a WebRTC SDK and a voice platform at Genxa Solutions, and work on industry projects with ISGEC and Bekaert. Open to software engineering internships for 2027.
+      </p>
+      <div class="cta">
+        <a href={`mailto:${email}`} class="primary">Email me</a>
+        {links.map(([n, h]) => <a href={h} {...ext(h)}>{n}</a>)}
       </div>
     </section>
 
@@ -103,40 +105,20 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
     </ul>
 
     <section id="work" aria-labelledby="work-h">
-      <h2 id="work-h">Selected work</h2>
+      <h2 id="work-h">Work</h2>
       <AgvScene
-        index={1}
-        total={projects.length}
-        title={scene.data.title}
+        title={split(scene.data.title)[0]}
         slug={scene.slug}
-        year={scene.data.year}
-        category={scene.data.category}
-        summary="A 90 kg rover that follows a tape line across a factory floor. I sized its motors and battery, kept its four wheels in step and built the operator’s dashboard."
-        metric={scene.data.metrics?.[0] ?? { label: 'year', value: String(scene.data.year) }}
-        partner={scene.data.partner ? { name: scene.data.partner.name, url: scene.data.partner.url ?? '#' } : undefined}
+        summary="A 90 kg rover that follows a tape line. I sized its motors and battery, kept its wheels in step and built the operator’s dashboard."
       />
-
-      <div class="lead">
-        {lead.map((p) => (
-          <article>
-            <a href={`/projects/${p.slug}/`}>
-              <span class="shot"><img src={p.data.thumbnail} alt="" loading="lazy" decoding="async" width="1200" height="750" /></span>
-              <h3>{split(p.data.title)[0]}</h3>
-              <p class="what">{split(p.data.title)[1]}</p>
-              <p>{short[p.slug] ?? p.data.summary}</p>
-            </a>
-          </article>
-        ))}
-      </div>
 
       <ul class="index" data-peek-list>
         {rest.map((p) => (
           <li>
             <a href={`/projects/${p.slug}/`} data-peek={p.data.images?.[0] ?? p.data.thumbnail}>
-              <h3>{split(p.data.title)[0]}</h3>
+              <h3>{split(p.data.title)[0].replace(' Slot & Conflict Manager', '')}</h3>
               <p>{short[p.slug] ?? p.data.summary}</p>
-              <span>{p.data.category}</span>
-              <span class="arrow" aria-hidden="true">→</span>
+              <span>{note[p.slug] ?? p.data.category}</span>
             </a>
           </li>
         ))}
@@ -157,7 +139,7 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
             <p class="role">{work[e.slug]?.did ?? e.data.role}</p>
             <p>{work[e.slug]?.line ?? e.data.summary}</p>
             <details>
-              <summary>More detail<span class="sr-only"> about {e.data.role}</span></summary>
+              <summary>More<span class="sr-only"> about {e.data.role}</span></summary>
               <ul>{e.data.bullets.map((b) => <li>{b}</li>)}</ul>
               <p class="tech">{e.data.technologies.join(', ')}</p>
             </details>
@@ -201,7 +183,7 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
     </section>
 
     <section id="contact" class="contact" aria-labelledby="con-h">
-      <h2 id="con-h">Hiring for 2027, or have a robot that needs a brain?</h2>
+      <h2 id="con-h">Say hello</h2>
       <a href={`mailto:${email}`} class="mail">{email}</a>
       <p>
         {links.map(([n, h]) => <a href={h} {...ext(h)}>{n}</a>)}
@@ -269,7 +251,7 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
 </Base>
 
 <style>
-  .wrap { width: min(1120px, 100% - 48px); margin-inline: auto; }
+  .wrap { width: min(960px, 100% - 48px); margin-inline: auto; }
   h1, h2, h3, .name { font-family: 'Fraunces', Georgia, serif; color: var(--ink-900); }
   main section { scroll-margin-top: 88px; }
   main { color: var(--ink-700); }
@@ -289,14 +271,14 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
   .resume { padding: 9px 16px; border: 1px solid var(--ink-900); border-radius: 4px; font-size: 0.95rem; font-weight: 500; color: var(--ink-900); }
   .resume:hover { background: var(--ink-900); color: var(--cream-100); }
 
-  .hero { display: grid; grid-template-columns: 1.55fr 1fr; gap: 56px; align-items: end; padding: 84px 0 52px; }
-  h1 { font-size: clamp(2.5rem, 5.6vw, 4.7rem); font-weight: 700; line-height: 1.02; letter-spacing: -0.025em; text-wrap: balance; }
+  .hero { padding: 104px 0 56px; }
+  h1 { max-width: 19ch; font-size: clamp(2.1rem, 4.6vw, 3.3rem); font-weight: 400; line-height: 1.12; letter-spacing: -0.02em; }
+  h1 span { display: block; }
   /* The rover follows yellow tape, so the link to it is underlined with some. */
-  .tape { color: var(--orange-600); background: linear-gradient(#f2c62e, #f2c62e) 0 96% / 0 0.1em no-repeat; transition: background-size 500ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .tape:hover, .tape:focus-visible { background-size: 100% 0.1em; }
-  .intro { font-size: 1.08rem; line-height: 1.6; }
-  .open { margin-top: 14px; color: var(--ink-900); font-weight: 600; }
-  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 22px; font-size: 0.95rem; }
+  .tape { color: var(--orange-600); background: linear-gradient(#f2c62e, #f2c62e) 0 96% / 0 0.08em no-repeat; transition: background-size 500ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .tape:hover, .tape:focus-visible { background-size: 100% 0.08em; }
+  .hero > p { max-width: 58ch; margin-top: 24px; font-size: 1.06rem; line-height: 1.65; }
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 26px; font-size: 0.95rem; }
   .cta a:not(.primary) { padding: 8px 0; color: var(--ink-900); text-decoration: underline; text-decoration-color: var(--cream-300); text-underline-offset: 5px; }
   .cta a:not(.primary):hover { text-decoration-color: var(--orange-600); }
   .primary { padding: 11px 20px; border-radius: 4px; background: #c8451f; color: #fff; font-weight: 500; }
@@ -304,27 +286,18 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
 
   .proof { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0 24px; border-block: 1px solid var(--cream-300); }
   .proof a { display: block; padding: 20px 0; }
-  .proof b { display: block; font-size: 1.15rem; font-weight: 600; color: var(--ink-900); }
+  .proof b { display: block; font-size: 1rem; font-weight: 600; color: var(--ink-900); }
   .proof a:hover b { color: var(--orange-600); }
-  .proof span { font-size: 0.92rem; }
+  .proof span { font-size: 0.88rem; color: var(--ink-500); }
 
-  h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.015em; text-wrap: balance; }
-  #work { padding-top: 88px; }
-  #work > h2 { margin-bottom: 28px; }
-  .lead { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 96px; }
-  .shot { display: block; overflow: hidden; border: 1px solid var(--cream-300); border-radius: 6px; }
-  .shot img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; transform-origin: 30% 40%; transition: transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .lead a:hover .shot img { transform: scale(1.06); }
-  .lead h3, .index h3 { transition: color 200ms ease; }
-  .lead h3 { margin-top: 20px; font-size: 1.7rem; font-weight: 700; line-height: 1.15; }
-  .lead a:hover h3, .index a:hover h3 { color: var(--orange-600); }
-  .lead .what { color: var(--ink-900); font-weight: 500; margin: 2px 0 8px; }
-  .lead p { max-width: 52ch; }
-
-  .index { margin-top: 64px; border-top: 1px solid var(--cream-300); }
-  .index a { display: grid; grid-template-columns: 260px 1fr 110px 20px; gap: 24px; align-items: baseline; padding: 18px 0; border-bottom: 1px solid var(--cream-300); }
-  .index h3 { font-size: 1.2rem; font-weight: 600; line-height: 1.25; }
-  .index span { font-size: 0.92rem; }
+  h2 { font-size: 1.35rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
+  #work { padding-top: 80px; }
+  #work > h2 { margin-bottom: 20px; }
+  .index { margin-top: 88px; border-top: 1px solid var(--cream-300); }
+  .index a { display: grid; grid-template-columns: 176px 1fr auto; gap: 24px; align-items: baseline; padding: 17px 0; border-bottom: 1px solid var(--cream-300); }
+  .index h3 { font-size: 1.15rem; font-weight: 600; line-height: 1.25; transition: color 200ms ease; }
+  .index a:hover h3 { color: var(--orange-600); }
+  .index span { font-size: 0.88rem; color: var(--ink-500); }
   .index li { transition: opacity 220ms ease; }
   .peek { display: none; }
   @media (hover: hover) and (min-width: 861px) {
@@ -336,17 +309,15 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
     .peek[data-on] { opacity: 1; }
     .peek img { width: 300px; height: 188px; object-fit: cover; object-position: top left; }
   }
-  .arrow { color: var(--orange-600); transition: transform 200ms ease; }
-  .index a:hover .arrow { transform: translateX(4px); }
 
-  .split { display: grid; grid-template-columns: 260px 1fr; gap: 24px; margin-top: 128px; }
+  .split { display: grid; grid-template-columns: 176px 1fr; gap: 24px; margin-top: 104px; }
   .split > h2 { position: sticky; top: 92px; align-self: start; }
   .rows > li { padding: 24px 0; border-top: 1px solid var(--cream-300); }
   .rows > li:first-child { padding-top: 6px; border-top: 0; }
   .head { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }
-  .head h3 { font-size: 1.35rem; font-weight: 600; line-height: 1.25; }
-  .head h3.long { font-family: inherit; font-size: 1.08rem; max-width: 56ch; text-wrap: pretty; }
-  .head span { flex: none; font-size: 0.92rem; }
+  .head h3 { font-size: 1.15rem; font-weight: 600; line-height: 1.25; }
+  .head h3.long { font-family: inherit; font-size: 1rem; max-width: 56ch; text-wrap: pretty; }
+  .head span { flex: none; font-size: 0.88rem; color: var(--ink-500); }
   .role { color: var(--ink-900); font-weight: 500; margin: 2px 0 8px; }
   #research .role { font-weight: 400; color: var(--ink-700); margin-bottom: 0; }
   .rows p { max-width: 66ch; }
@@ -361,14 +332,14 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
   .links a:hover { text-decoration: underline; }
 
   .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
-  .facts h3 { font-size: 1.35rem; font-weight: 600; margin-bottom: 8px; }
+  .facts h3 { font-size: 1.15rem; font-weight: 600; margin-bottom: 8px; }
   .facts dl { grid-column: 1 / -1; border-top: 1px solid var(--cream-300); }
   .facts dl > div { display: grid; grid-template-columns: 170px 1fr; gap: 24px; padding: 14px 0; border-bottom: 1px solid var(--cream-300); }
   .facts dt { color: var(--ink-900); font-weight: 600; }
 
-  .contact { margin-top: 128px; padding-top: 64px; border-top: 1px solid var(--line-strong); }
-  .contact h2 { font-size: clamp(2rem, 4.4vw, 3.5rem); max-width: 18ch; }
-  .mail { display: inline-block; margin: 28px 0 18px; font-size: clamp(1.15rem, 2.4vw, 1.6rem); color: var(--orange-600); text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+  .contact { margin-top: 104px; padding-top: 48px; border-top: 1px solid var(--line-strong); }
+  .contact h2 { font-size: clamp(1.8rem, 3.4vw, 2.4rem); font-weight: 400; }
+  .mail { display: inline-block; margin: 14px 0 12px; font-size: 1.2rem; color: var(--orange-600); text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
   .contact p { display: flex; flex-wrap: wrap; gap: 4px 24px; }
   .contact p a { padding: 8px 0; color: var(--ink-900); }
   .contact p a:hover { color: var(--orange-600); }
@@ -377,15 +348,14 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
   footer { margin-top: 72px; padding: 24px 0 32px; font-size: 0.9rem; color: var(--ink-500); }
 
   @media (max-width: 860px) {
-    .hero { grid-template-columns: 1fr; gap: 28px; padding: 48px 0 36px; align-items: start; }
+    .hero { padding: 52px 0 36px; }
     .proof { grid-template-columns: 1fr 1fr; }
     .proof a { padding: 14px 0; }
     .proof li:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--cream-300); }
     #work { padding-top: 60px; }
-    .lead { grid-template-columns: 1fr; margin-top: 64px; }
-    .index a { grid-template-columns: 1fr 20px; gap: 2px 16px; }
-    .index p { grid-row: 2; }
-    .index span:not(.arrow) { display: none; }
+    .index { margin-top: 32px; }
+    .index a { grid-template-columns: 1fr auto; gap: 2px 16px; }
+    .index p { grid-row: 2; grid-column: 1 / -1; }
     .split { grid-template-columns: 1fr; margin-top: 80px; }
     .split > h2 { position: static; }
     .contact { margin-top: 80px; }
