@@ -1,0 +1,42 @@
+<!doctype html>
+<!--
+  Source for the README banners and public/og-image.png.
+  Open it in a browser and save a screenshot at the size shown:
+    banner.html?theme=light          1280×420  README banner, light
+    banner.html?theme=dark           1280×420  README banner, dark
+    banner.html?theme=light&size=og  1200×630  public/og-image.png
+-->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=block" />
+<style>
+  :root { --bg: #f5efe6; --ink: #1c1a16; --soft: #5f574a; --accent: #b93d19; --line: #d9cfbf; --tape: #e9b93c; }
+  :root.dark { --bg: #181612; --ink: #f4eee3; --soft: #b5ab9a; --accent: #f28a66; --line: #3a352c; --tape: #d9a92f; }
+  * { box-sizing: border-box; margin: 0; }
+  body { position: relative; width: 1280px; height: 420px; overflow: hidden; background: var(--bg); color: var(--ink); font-family: Inter, sans-serif; }
+  .text { position: absolute; left: 64px; top: 50%; transform: translateY(-50%); }
+  h1 { font: 400 54px/1.14 Fraunces, serif; letter-spacing: -0.02em; }
+  h1 em { font-style: normal; color: var(--accent); }
+  p { margin-top: 22px; font-size: 20px; line-height: 1.5; color: var(--soft); }
+  b { display: block; margin-top: 22px; font-size: 18px; font-weight: 600; }
+  svg { position: absolute; right: 0; bottom: 0; }
+  img { position: absolute; right: 74px; bottom: 6px; height: 402px; }
+  .og body { width: 1200px; height: 630px; }
+  .og .text { left: 72px; }
+  .og h1 { font-size: 64px; }
+  .og p { margin-top: 28px; font-size: 25px; }
+  .og b { margin-top: 30px; font-size: 24px; }
+  .og img { right: 36px; bottom: 34px; height: 520px; }
+</style>
+<script>
+  const q = new URLSearchParams(location.search);
+  document.documentElement.className = `${q.get('theme') ?? 'light'} ${q.get('size') ?? ''}`;
+</script>
+<body>
+  <svg width="760" height="200" viewBox="0 0 760 200" fill="none"><path d="M20 214C170 96 330 104 470 112S690 92 790 40" stroke="var(--tape)" stroke-width="15" /></svg>
+  <img src="rover.webp" alt="" />
+  <div class="text">
+    <h1>I’m Rushabh.<br />I build backends, AI agents<br />and the <em>occasional robot.</em></h1>
+    <p>Computer science student at VIT Pune, India</p>
+    <b>rushabhkalme.me</b>
+  </div>
+</body>
