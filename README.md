@@ -2,7 +2,7 @@
   <a href="https://www.rushabhkalme.me">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="public/images/readme/home-dark.webp" />
-      <img src="public/images/readme/home-light.webp" alt="The home page: I'm Rushabh. I build backends, AI agents and the occasional robot." width="100%" />
+      <img src="public/images/readme/home-light.webp" alt="The home page: I'm Rushabh. I build software that talks, reasons and sometimes drives." width="100%" />
     </picture>
   </a>
 </p>
