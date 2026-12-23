@@ -31,13 +31,14 @@ const short: Record<string, string> = {
   '11-innovelty-ai': 'Scores how new an invention is, claim by claim.',
 };
 const work: Record<string, { did: string; line: string }> = {
-  '01-genxa-solutions-swe-intern': { did: 'Software engineering intern', line: 'Sole engineer on a TypeScript WebRTC SDK. Median latency under 200 ms, and client integration cut from 4–5 days to under 2 hours.' },
+  '01-genxa-solutions-swe-intern': { did: 'Software engineering intern', line: 'Worked on the core idea and architecture of a TypeScript WebRTC SDK. Median latency under 200 ms, and client integration cut from 4–5 days to under 2 hours.' },
   '02-genxa-solutions-ai-intern': { did: 'AI engineering intern', line: 'Launched a voice-agent platform used by 4 enterprises, and rebuilt its turn-taking so replies start within 800 ms.' },
   '03-isgec-industry-project': { did: 'Industry project', line: 'Co-designed ADV. Its rule engine checks a real drawing of about 17,800 entities in 1.8 seconds.' },
   '04-bekaert-industry-project': { did: 'Industry project', line: 'Sized the motors, drivers and battery for a 90 kg AGV, closed its wheel-speed loop and built the operator dashboard.' },
   '05-yantrikisoft-industry-project': { did: 'Industry project', line: 'Built a demand model on 73,100 rows of retail data, and an inventory policy that cost 12.8% less than the baseline in simulation.' },
 };
 const proof = [
+  { value: 'Cummins Scholar', label: 'Merit scholarship, 2025', href: '#awards' },
   { value: '1 patent granted', label: 'South Africa, 2026', href: '#research' },
   { value: '1 IEEE paper', label: 'I2ITCON 2026', href: 'https://ieeexplore.ieee.org/document/11747923' },
   { value: '1st place', label: 'AIXPLORE 2K26', href: '#awards' },
@@ -301,7 +302,7 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
   .primary { padding: 11px 20px; border-radius: 4px; background: #c8451f; color: #fff; font-weight: 500; }
   .primary:hover { background: #a93a19; }
 
-  .proof { display: grid; grid-template-columns: repeat(4, 1fr); border-block: 1px solid var(--cream-300); }
+  .proof { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0 24px; border-block: 1px solid var(--cream-300); }
   .proof a { display: block; padding: 20px 0; }
   .proof b { display: block; font-size: 1.15rem; font-weight: 600; color: var(--ink-900); }
   .proof a:hover b { color: var(--orange-600); }
@@ -379,6 +380,7 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
     .hero { grid-template-columns: 1fr; gap: 28px; padding: 48px 0 36px; align-items: start; }
     .proof { grid-template-columns: 1fr 1fr; }
     .proof a { padding: 14px 0; }
+    .proof li:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--cream-300); }
     #work { padding-top: 60px; }
     .lead { grid-template-columns: 1fr; margin-top: 64px; }
     .index a { grid-template-columns: 1fr 20px; gap: 2px 16px; }
