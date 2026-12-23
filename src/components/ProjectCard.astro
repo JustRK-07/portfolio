@@ -17,6 +17,7 @@ export interface Project {
   images?: string[];
   status: 'Public' | 'Private' | 'Coming Soon';
   featured: boolean;
+  model?: 'agv';
   caseStudy?: boolean;
   metrics?: Array<{ label: string; value: string }>;
   partner?: {
