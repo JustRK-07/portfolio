@@ -10,8 +10,10 @@ const nav = [['Work', '#work'], ['Experience', '#experience'], ['Research', '#re
 <header class="top">
   <div class="wrap">
     <a href={home ? '#about' : '/'} class="name">Rushabh Kalme</a>
-    <nav aria-label="Sections">
+    {/* A popover on phones, so it opens and closes without a script; a plain row elsewhere. */}
+    <nav aria-label="Sections" id="menu" popover>
       {nav.map(([n, h]) => <a href={home ? h : `/${h}`} data-nav-link>{n}</a>)}
+      <a href="/resume/" class="in-menu">Resume</a>
     </nav>
     <button type="button" class="theme" data-theme-toggle aria-label="Dark theme" aria-pressed="false">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -20,10 +22,17 @@ const nav = [['Work', '#work'], ['Experience', '#experience'], ['Research', '#re
       </svg>
     </button>
     <a href="/resume/" class="resume" aria-current={Astro.url.pathname.startsWith('/resume') ? 'page' : undefined}>Resume</a>
+    <button type="button" class="menu" popovertarget="menu" aria-label="Menu">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>
+    </button>
   </div>
 </header>
 
 <script>
+  // A jump within the page should not leave the menu open over it.
+  const menu = document.getElementById('menu')!;
+  menu.addEventListener('click', (e) => { if ((e.target as Element).closest('a') && menu.matches(':popover-open')) menu.hidePopover(); });
+
   const root = document.documentElement;
   const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')!;
   const show = () => toggle.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
@@ -43,7 +52,9 @@ const nav = [['Work', '#work'], ['Experience', '#experience'], ['Research', '#re
   .top { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--cream-100) 94%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--cream-300); }
   .top .wrap { display: flex; align-items: center; gap: 28px; min-height: 64px; }
   .name { font-size: 1.2rem; font-weight: 700; white-space: nowrap; }
-  .top nav { display: flex; gap: 24px; margin-left: auto; font-size: 0.95rem; }
+  .top nav { position: static; display: flex; gap: 24px; width: auto; height: auto; margin: 0 0 0 auto; padding: 0; border: 0; background: none; color: inherit; overflow: visible; font-size: 0.95rem; }
+  .in-menu { display: none; }
+  .menu { display: none; place-items: center; width: 44px; height: 44px; margin-right: -11px; color: var(--ink-900); }
   .top nav a { padding: 10px 0; color: var(--ink-700); background: linear-gradient(var(--orange-600), var(--orange-600)) 0 100% / 0 2px no-repeat; transition: background-size 220ms ease, color 200ms ease; }
   .top nav a:hover, .top nav a[data-on] { color: var(--ink-900); background-size: 100% 2px; }
   .theme { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 4px; color: var(--ink-900); }
@@ -57,15 +68,17 @@ const nav = [['Work', '#work'], ['Experience', '#experience'], ['Research', '#re
   .resume[aria-current] { background: var(--ink-900); color: var(--cream-100); }
   @media (max-width: 600px) {
     .wrap { width: calc(100% - 40px); }
-    .top .wrap { flex-wrap: wrap; gap: 0 16px; padding-top: 10px; }
-    .top nav { order: 3; width: 100%; margin: 0; gap: 22px; }
-    .top nav a { padding: 11px 0; }
-    .theme { margin-left: auto; }
-    .resume { margin-left: 0; }
+    .top .wrap { gap: 8px; min-height: 60px; }
+    .theme { width: 44px; height: 44px; margin-left: auto; }
+    .menu { display: grid; }
+    .top nav { display: none; }
+    .top nav:popover-open { position: fixed; inset: 60px 0 auto; display: grid; gap: 0; width: 100%; padding: 4px 20px 12px; border-bottom: 1px solid var(--line-strong); background: var(--cream-100); box-shadow: 0 24px 40px -24px rgba(0, 0, 0, 0.45); }
+    .top nav:popover-open a { padding: 14px 0; border-bottom: 1px solid var(--cream-300); background: none; font-size: 1.05rem; color: var(--ink-900); }
+    .top nav:popover-open a[data-on] { color: var(--orange-600); }
+    .top nav:popover-open a:last-of-type { border-bottom: 0; }
   }
   @media (max-width: 350px) {
-    .top .wrap { column-gap: 6px; }
-    .top nav { gap: 14px; }
-    .resume { padding-inline: 12px; }
+    .resume { display: none; }
+    .top nav:popover-open .in-menu { display: block; }
   }
 </style>
