@@ -40,7 +40,7 @@ const alts: Record<string, string> = {
   'sar-ai-compliance/2': 'Alert queue listing sample customers with scenario, risk score, amount and status',
 
   // SignHear — voice-to-sign
-  'signhear/0': 'The app, named SignBridge on screen, showing the text "Hello world" beside sample SignWriting symbols',
+  'signhear/0': 'The app, showing the text "Hello world" beside sample SignWriting symbols',
   'signhear/1': 'Meeting mode, with panels for you, the other participant, the transcription and the signs',
 
   // NHAI Netra — mobile field verification
