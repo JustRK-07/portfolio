@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://rushabh-kalme.vercel.app/sitemap-index.xml
+Sitemap: https://www.rushabhkalme.me/sitemap-index.xml

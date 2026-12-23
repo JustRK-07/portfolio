@@ -6,7 +6,7 @@ import vercel from '@astrojs/vercel';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://rushabh-kalme.vercel.app',
+  site: 'https://www.rushabhkalme.me',
   output: 'static',
   integrations: [
     mdx(),

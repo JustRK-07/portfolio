@@ -16,6 +16,7 @@ const {
   type = 'website',
 } = Astro.props;
 
+const siteUrl = new URL('/', Astro.site).toString();
 const canonical = new URL(Astro.url.pathname, Astro.site).toString();
 ---
 
@@ -68,10 +69,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString();
     <script type="application/ld+json" is:inline set:html={JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'Person',
-      '@id': 'https://rushabh-kalme.vercel.app/#person',
+      '@id': `${siteUrl}#person`,
       name: 'Rushabh Kalme',
-      url: 'https://rushabh-kalme.vercel.app/',
-      mainEntityOfPage: 'https://rushabh-kalme.vercel.app/',
+      url: siteUrl,
+      mainEntityOfPage: siteUrl,
       description: 'Personal portfolio of Rushabh Kalme, a software engineer focused on backend systems, distributed systems, applied AI, and robotics.',
       jobTitle: 'Software Engineer',
       email: 'mailto:rushabkalme@gmail.com',

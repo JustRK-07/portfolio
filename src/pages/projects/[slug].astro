@@ -24,6 +24,7 @@ const { Content } = await project.render();
 const altFor = (i: number) => projectImageAlt(slug, i, data.title);
 
 // JSON-LD: SoftwareSourceCode for richer Google results.
+const siteUrl = new URL('/', Astro.site).toString();
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site).toString();
 const techList = data.tech ?? data.stack ?? [];
 const jsonLd: Record<string, unknown> = {
@@ -34,7 +35,7 @@ const jsonLd: Record<string, unknown> = {
   url: canonicalUrl,
   inLanguage: 'en',
   author: {
-    '@id': 'https://rushabh-kalme.vercel.app/#person',
+    '@id': `${siteUrl}#person`,
   },
   keywords: techList.join(', '),
   programmingLanguage: techList,
@@ -44,15 +45,15 @@ const jsonLd: Record<string, unknown> = {
   isPartOf: {
     '@type': 'WebSite',
     name: 'Rushabh Kalme — Portfolio',
-    url: 'https://rushabh-kalme.vercel.app/',
+    url: siteUrl,
   },
 };
 const breadcrumbJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://rushabh-kalme.vercel.app/' },
-    { '@type': 'ListItem', position: 2, name: 'Projects', item: 'https://rushabh-kalme.vercel.app/#projects' },
+    { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+    { '@type': 'ListItem', position: 2, name: 'Projects', item: `${siteUrl}#projects` },
     { '@type': 'ListItem', position: 3, name: data.title, item: canonicalUrl },
   ],
 };
