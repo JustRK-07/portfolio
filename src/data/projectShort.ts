@@ -4,7 +4,7 @@ export const projectShort: Record<string, string> = {
   '02-intellicredit': 'Seven agents check a loan file against itself, score it and write the memo with its evidence attached.',
   '03-os-devin-eval-harness': 'A benchmark for coding agents that was tested before it was trusted.',
   '04-foretell-vista': 'Sales forecasts and restocking agents, tested on real Walmart data.',
-  '05-rail-yard-slot-and-conflict-manager': 'Track bookings the database itself refuses to double-book.',
+  '05-rail-yard-slot-and-conflict-manager': 'Suggests the best free track for a train, and never double-books one.',
   '06-aftermath-sre-agent': 'An on-call agent that remembers which fixes worked.',
   '07-sar-ai-compliance': 'Compliance reports with evidence behind every sentence.',
   '08-signhear': 'Spoken English to SignWriting, and fingerspelling back to speech.',

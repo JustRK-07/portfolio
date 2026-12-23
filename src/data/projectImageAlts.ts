@@ -24,9 +24,10 @@ const alts: Record<string, string> = {
   'foretell-vista/2': 'Cause and effect page: food-stamp days raise food sales by 12.2%, with almost no effect on other products',
 
   // Rail Yard — yard scheduling
-  'rail-yard-slot-and-conflict-manager/0': 'PostgreSQL refusing a second train on track T02 because its time window overlaps an existing reservation',
-  'rail-yard-slot-and-conflict-manager/1': 'API documentation listing the train, track and yard endpoints',
-  'rail-yard-slot-and-conflict-manager/2': 'The dispatcher interface, with the yard occupancy screen marked as planned',
+  'rail-yard-slot-and-conflict-manager/0': 'Yard occupancy: one day of bookings on six tracks, with setup and clearance time shaded',
+  'rail-yard-slot-and-conflict-manager/1': 'Another dispatcher booked T06 first, so the app says why and offers the tracks still free',
+  'rail-yard-slot-and-conflict-manager/2': 'Suggested tracks, and the reason each of the others was ruled out',
+  'rail-yard-slot-and-conflict-manager/3': 'The database refusing an overlapping booking on its own, without the app',
 
   // AfterMath — SRE agent
   'aftermath-sre-agent/0': 'AfterMath demo: a degraded payments service with a 91% confidence hypothesis and the log lines behind it',

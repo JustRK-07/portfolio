@@ -7,26 +7,27 @@ stack: [java, spring-boot, angular, postgresql, docker]
 githubUrl: "https://github.com/JustRK-07/Rail-Yard-Slot-and-Conflict-Manager"
 thumbnail: "/images/projects/cover-05-rail-yard-slot-and-conflict-manager.webp"
 images:
+  - "/images/projects/screens/rail-yard-occupancy.webp"
+  - "/images/projects/screens/rail-yard-collision.webp"
+  - "/images/projects/screens/rail-yard-assignment.webp"
   - "/images/projects/screens/rail-yard-conflict.webp"
-  - "/images/projects/screens/rail-yard-api.webp"
-  - "/images/projects/screens/rail-yard-shell.webp"
 featured: true
 caseStudy: true
-summary: "Full-stack rail-yard scheduling: Java 21 / Spring Boot 4.0 REST API, Angular 21 dispatcher shell, and a normalised PostgreSQL 17 schema. Conflict-free reservations are enforced at the database layer by a partial GiST exclusion constraint, not by application code."
+summary: "A dispatcher's tool for assigning trains to rail-yard tracks. It suggests the best free track, explains why the others don't fit, and makes sure two people can never book the same track or train at the same time."
 problem: "Dispatchers assign trains to yard tracks, and the conflict check has to be atomic. Two requests can both look at the same free window at the same moment, both see no conflict, and both write — a check-then-act race that no amount of application-layer care fully closes."
-approach: "Push the invariant into the database: a partial GiST exclusion constraint over a half-open tstzrange on the effective occupancy window, keyed on yard and track. Setup and clearance buffers are applied before the window is stored, and a set of CHECK constraints bounds the window so no writer can bypass the exclusion constraint with an infinity bound."
+approach: "Put the rule in the database. PostgreSQL exclusion constraints refuse overlapping bookings of a track or a train, whatever software writes them. On top of that, the API locks the train and then the track, so the dispatcher who loses is told which booking got in the way."
 results:
-  - "No-overlap invariant enforced by PostgreSQL — conflicting writes are rejected regardless of application race"
-  - "Half-open time ranges, so back-to-back reservations on one track are legal"
-  - "Five CHECK constraints bound the effective occupancy window to ±24 h around the scheduled window"
-  - "Testcontainers against real PostgreSQL 17 — exclusion-constraint behaviour cannot be reproduced on an in-memory substitute"
-  - "RFC-style error envelope with a correlation ID propagated into the logs via MDC"
+  - "Eight simultaneous bookings of one track, repeated 40 times in a local test: one accepted each time, and no deadlocks"
+  - "All 280 refused bookings named the reservation in the way, against 53 of 280 with the constraint alone"
+  - "Tracks are filtered and ranked, and every rejected track gives its reason, such as an overlap with another train"
+  - "Every change to a booking commits with its audit record or not at all, and past records can't be edited"
+  - "52 backend tests on real PostgreSQL 17, 18 interface tests and 5 browser tests of the whole workflow"
 tech: [Java 21, Spring Boot 4.0, Angular 21, PostgreSQL 17, Flyway, Testcontainers, Docker, Nginx, GitHub Actions]
 metrics:
+  - { label: "automated tests", value: "75" }
+  - { label: "endpoints", value: "25" }
+  - { label: "screens", value: "5" }
   - { label: "tables", value: "7" }
-  - { label: "backend tests", value: "12" }
-  - { label: "endpoints", value: "17" }
-  - { label: "buffer bound", value: "24 h" }
 status: Public
 sortOrder: 6
 ---
@@ -98,6 +99,38 @@ constrained to be non-negative. Those are folded into the effective occupancy wi
 *before* it is written, so the constraint compares the space a train actually needs
 rather than the window someone typed on a timetable.
 
+## A train can't be in two places
+
+A second exclusion constraint does the same for trains. It compares the scheduled window rather
+than the buffered one, because buffers protect a track: a train may leave one track and arrive
+on the next in the same minute.
+
+## Why the API also takes locks
+
+The constraint alone keeps the data correct, but it gives poor answers. PostgreSQL says that a
+constraint failed, not which booking is in the way, and several writers waiting on each other can
+deadlock. So creating or moving a booking locks the train row first and the track row second,
+always in that order.
+
+Eight simultaneous bookings of one track, repeated 40 times:
+
+| | Locks and constraint | Constraint only |
+|---|---|---|
+| Accepted per round | 1 | 1 |
+| Deadlocks | 0 | 8 |
+| Refusals naming the booking in the way | 280 of 280 | 53 of 280 |
+
+Two dispatchers can also open the same booking and act on it in turn. Each change carries the
+version that was last read, and an older version is refused.
+
+## How a track is suggested
+
+Tracks are ruled out if they are closed, too short, occupied, meant for another purpose or missing
+something the train needs. The rest are ranked: a dedicated track before a multipurpose one, then
+the least unused length, then the least idle time beside neighbouring bookings.
+
+A suggestion is only advice. Every check runs again when the track is reserved.
+
 ## The schema
 
 Seven tables: `yards`, `tracks`, `track_capabilities`, `trains`, `train_required_capabilities`,
@@ -112,9 +145,10 @@ reservation cannot claim a yard different from its track's yard. The composite f
 
 The exclusion constraint's behaviour cannot be reproduced on H2 or any in-memory
 substitute — the whole point of the design is a behaviour the tests would not reproduce
-faithfully elsewhere. So the backend tests run against **real PostgreSQL 17 in
-Testcontainers**, including the case that matters: two windows on one track that merely
-touch are accepted, and a third that overlaps them is rejected by the database.
+faithfully elsewhere. So the 52 backend tests run against **real PostgreSQL 17 in
+Testcontainers**, including eight threads racing for one track, and a database writer that goes
+around the API. Another 18 tests cover the interface, and 5 browser tests run the whole workflow
+against the Docker setup.
 
 ## Everything else that has to be right
 
@@ -126,14 +160,11 @@ directly; every response is an explicit record.
 
 Delivery is three containers — PostgreSQL 17 with a `pg_isready` health check, the backend,
 and an Nginx frontend that proxies `/api`, `/actuator` and the OpenAPI and Swagger paths —
-behind a three-job CI: `./mvnw verify`, the Angular test-and-build with `npm audit`, and a
-compose validation.
+behind a three-job CI: backend tests, interface tests and build, and browser tests on the running stack.
 
-## Scope
+## Limits
 
-The master-data slice is what is implemented — yards, tracks and trains behind the API,
-with the reservation, recommendation and audit modules still to come. The demo dataset is
-one yard, five tracks and two trains. The project's own documentation is explicit that
-forward-looking behaviour must not be presented as shipped, and this write-up follows the
-same rule: the scheduling engine, the automatic conflict resolution and the
-recommendation ranking are specified, not built.
+- There is no sign-in, so it is a local demo and every change is recorded as one demo operator.
+- It has not been load-tested.
+- It handles one yard at a time, and does not route trains between yards.
+- All yards, trains and schedules are made up.
