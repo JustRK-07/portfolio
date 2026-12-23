@@ -6,12 +6,14 @@ export interface Props {
   title?: string;
   description?: string;
   image?: string;
+  type?: 'website' | 'article';
 }
 
 const {
   title = 'Rushabh Kalme — Software Engineer · Backend & Distributed Systems',
   description = "Backend & distributed-systems engineer; two Genxa Solutions internships (WebRTC SDK, voice platform); ISGEC Heavy Engineering industry engagement; IntelliCredit 7-agent credit pipeline. Codeforces Expert (1619), Cummins Merit Scholar '25, one IEEE paper published (I2ITCON 2026) and one granted patent.",
   image = '/og-image.svg',
+  type = 'website',
 } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site).toString();
@@ -48,7 +50,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString();
     />
 
     <!-- Open Graph -->
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={type} />
     <meta property="og:locale" content="en_IN" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
