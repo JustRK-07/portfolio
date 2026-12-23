@@ -1,8 +1,8 @@
 ---
-title: "NHAI Netra — Road Defect Computer Vision"
-year: 2025
+title: "NHAI Netra — Offline Face-Recognition Attendance"
+year: 2026
 category: Edge-AI
-stack: [react-native, tflite, expo, recharts]
+stack: [react-native, tflite, expo, fastapi]
 githubUrl: null
 thumbnail: "/images/projects/cover-09-nhai-netra.webp"
 images:
@@ -12,56 +12,76 @@ images:
   - "/images/projects/screens/nhai-netra-2.webp"
 featured: true
 caseStudy: true
-summary: "React Native (Expo) field app for on-device road-defect detection using TFLite + vision-camera, with an admin recharts dashboard for analytics."
-problem: "National highway agencies need consistent pavement condition data, but manual surveys are slow and inconsistent."
-approach: "On-device inference (TFLite via react-native-fast-tflite, fed frames from react-native-vision-camera), shared zod contracts between the mobile app and the admin dashboard, recharts for the analytics layer."
+summary: "Offline-first attendance app for highway field crews. Face detection, anti-spoof liveness and face matching all run on the phone; records go into a SHA-256 hash-chained ledger and sync to the cloud when a network is available."
+problem: "Remote highway sites often have weak or no connectivity, so cloud face authentication fails exactly where the crews work. Manual or card-based attendance is easy to fake for a colleague, and a naive camera check can be fooled by a photo."
+approach: "Three TFLite models run on the device: BlazeFace finds the face, Silent-Face checks that it is live, and EdgeFace-XS produces the embedding matched against the enrolled worker. A trust score blends the face, liveness and device signals into accept, escalate or reject. Each accepted record is hash-chained locally, re-verified by the server on sync, and only then purged from the phone."
 results:
-  - "Real-time on-device inference on commodity Android hardware"
-  - "Admin dashboard with recharts visualizations"
-  - "Shared type-safe contracts via zod"
-tech: [Expo 54, React Native 0.81, react-native-fast-tflite, react-native-vision-camera, zustand, zod, React 19, recharts, Tailwind 4]
+  - "Face detection, passive liveness and 1:1 face matching run entirely on the device, with under 10 MB of models"
+  - "Three-way trust decision: 80 and above is accepted, 60–79 triggers a head-turn liveness challenge, and anything lower is rejected"
+  - "A face that does not match the enrolled worker is rejected outright, whatever the other signals say"
+  - "SHA-256 hash-chained ledger: the server recomputes the chain and refuses a batch that has been altered"
+  - "FastAPI and DynamoDB backend with fraud flags and audit logs, plus a React dashboard for supervisors"
+tech: [Expo 54, React Native 0.81, react-native-fast-tflite, react-native-vision-camera, SQLite, zustand, zod, FastAPI, DynamoDB, React 19, recharts, Tailwind 4]
 status: Private
 sortOrder: 10
 ---
 
 ## Offline-first, because the network is not always there
 
-A field surveyor checking attendance on a highway project is often somewhere the cellular
-signal is poor and the work still has to be recorded. So the app writes to a local,
-tamper-evident ledger first and syncs when it can — the record never depends on the
-network being up at the moment of capture.
+Marking attendance on a highway project often happens where the cellular signal is poor and
+the work still has to be recorded. So the app writes to a local, tamper-evident ledger first
+and syncs when it can — the record never depends on the network being up at the moment of
+capture.
 
 The check-in screen is the whole flow in one view: start the biometric pipeline, and the
 running averages sit next to it — **94% average trust** and **28 successes** so far, with
 enrolment of a new employee as a separate action rather than an implicit side effect of
 checking in.
 
+## Three models, one decision
+
+**BlazeFace** locates the face and its landmarks. **Silent-Face** looks for signs of a photo
+or a screen replay. **EdgeFace-XS** turns the aligned face into a 512-dimensional embedding,
+which is compared with the worker's enrolled template.
+
+The results feed a trust score from 0 to 100, weighted 40% face match, 30% liveness, 15%
+device binding and 15% behaviour (reserved for anomaly detection, and held constant in the
+prototype). A borderline score does not fail silently: it asks the
+worker to turn their head and back, and records that the active check was used.
+
+Identity gates everything. A different person with a real, live face would score well on
+liveness and device, so a face below the match threshold is rejected before the blended
+score is considered.
+
 ## The ledger
 
-Every check-in is hashed into a SHA-256 chain, and the history screen verifies that chain
-before it renders anything — the banner reads *tamper-evident SHA-256 ledger verified*
-only after that check passes.
+Every check-in is hashed into a SHA-256 chain. Each entry carries the record id, the
+timestamp, a trust score, the digest, and where the record sits in the chain — **Linked**
+for an ordinary entry, **Genesis** for the first one.
 
-Each entry carries the record id, the timestamp, a trust score, the digest, and where the
-record sits in the chain — **Linked** for an ordinary entry, **Genesis** for the first one.
-Trust scores in the sample history run 91–95, so the score is a live signal rather than a
-constant, and the hash is what makes the sequence verifiable after the fact.
+The check that matters happens on the server: on sync it recomputes every hash and every
+link, and rejects the batch if anything was changed on the way.
 
 ## Sync
 
 The sync screen separates the two states that usually get conflated: what is still sitting
 on the device and what has made it to the server. Pending local records, records
 successfully synced, when the last attempt was, and the network state — *online, ready to
-sync* — with an explicit **All Synced** action rather than a background spinner that
-pretends the work is done.
+sync*. Records are purged from the phone only after the server has verified them.
 
-## Contracts, not copy-paste
+## Shared contracts
 
-The mobile app and the admin dashboard are separate frontends, so the types that cross
-between them are shared: `zod` schemas define the payloads once, and both sides validate
-against the same definition. A field added to a check-in record reaches the dashboard
-without a second hand-written type drifting out of sync.
+The payload definitions live in one shared `zod` package that the mobile app builds its types
+from, and the FastAPI backend mirrors them as Pydantic models. The hash calculation is
+mirrored the same way, down to number formatting, because a single differing byte would
+break the chain.
+
+## Privacy
+
+The app stores face embeddings rather than photos, and matching never leaves the phone.
+Enrolment starts with an explicit consent screen.
 
 ## Status
 
-Repository link intentionally withheld until the project is made public.
+Built as a hackathon prototype and run on Android. The latency and accuracy figures in the
+project's documentation are targets rather than field measurements, so none are quoted here.

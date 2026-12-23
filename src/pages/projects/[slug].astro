@@ -62,6 +62,31 @@ if (data.githubUrl) {
   jsonLd['@type'] = ['SoftwareSourceCode', 'WebApplication'];
 }
 const jsonLdString = JSON.stringify(jsonLd);
+
+// Peer-reviewed paper behind the project, when there is one.
+const pub = data.publication;
+const paperJsonLd = pub && {
+  '@context': 'https://schema.org',
+  '@type': 'ScholarlyArticle',
+  '@id': `https://doi.org/${pub.doi}`,
+  headline: pub.title,
+  name: pub.title,
+  url: pub.url,
+  sameAs: `https://doi.org/${pub.doi}`,
+  identifier: { '@type': 'PropertyValue', propertyID: 'DOI', value: pub.doi },
+  datePublished: pub.datePublished,
+  pagination: pub.pages,
+  inLanguage: 'en',
+  author: pub.authors.map((name) => ({
+    '@type': 'Person',
+    ...(name === 'Rushabh Kalme' && { '@id': `${siteUrl}#person` }),
+    name,
+    ...(pub.affiliation && { affiliation: { '@type': 'Organization', name: pub.affiliation } }),
+  })),
+  isPartOf: { '@type': 'PublicationIssue', name: pub.venue },
+  publisher: { '@type': 'Organization', name: 'IEEE' },
+  mainEntityOfPage: canonicalUrl,
+};
 ---
 
 <Base
@@ -73,6 +98,7 @@ const jsonLdString = JSON.stringify(jsonLd);
   <main id="main-content" class="min-w-0">
     <script type="application/ld+json" set:html={jsonLdString} />
     <script type="application/ld+json" set:html={JSON.stringify(breadcrumbJsonLd)} />
+    {paperJsonLd && <script type="application/ld+json" is:inline set:html={JSON.stringify(paperJsonLd)} />}
     <article class="px-5 sm:px-8 lg:px-16 pt-12 sm:pt-16 lg:pt-20 pb-24 max-w-content mx-auto">      <!-- Back link -->
       <a
         href="/#projects"

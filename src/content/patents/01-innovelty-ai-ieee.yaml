@@ -5,6 +5,10 @@ year: 2026
 links:
   - label: "IEEE Xplore"
     url: "https://ieeexplore.ieee.org/document/11747923"
+  - label: "DOI"
+    url: "https://doi.org/10.1109/I2ITCON69735.2026.11747923"
+  - label: "IEEE author profile"
+    url: "https://ieeexplore.ieee.org/author/238879155409894"
   - label: "Google Scholar"
     url: "https://scholar.google.com/scholar?q=%22Innovelty+AI%22"
   - label: "Code"

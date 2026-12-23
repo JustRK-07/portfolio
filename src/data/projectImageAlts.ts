@@ -33,6 +33,8 @@ const alts: Record<string, string> = {
   'aftermath-sre-agent/0': 'Incident diagnosis across the four DARC stages, with the evidence-cited recommendation and the computed confidence',
   'aftermath-sre-agent/1': 'Memory bank browser listing past incidents with their outcomes, freshness and the confidence each one carries',
 
+  'aftermath-sre-agent/2': 'AfterMath demo: past incidents recalled from memory and ranked by similarity, with the best match marked and a failed fix flagged as weakening',
+
   // SAR-AI — AML compliance
   'sar-ai-compliance/0': 'Transaction graph with the subject account in blue, high-risk jurisdictions in red, and edges weighted by amount',
   'sar-ai-compliance/1': 'SAR narrative with evidence-backed sentences highlighted, speculative claims flagged, and the agent trace alongside',

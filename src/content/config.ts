@@ -36,6 +36,18 @@ const projects = defineCollection({
       )
       .optional(),
     role: z.string().optional(),
+    publication: z
+      .object({
+        title: z.string(),
+        venue: z.string(),
+        datePublished: z.string(),
+        pages: z.string().optional(),
+        doi: z.string(),
+        url: z.string().url(),
+        authors: z.array(z.string()).min(1),
+        affiliation: z.string().optional(),
+      })
+      .optional(),
     caseStudy: z.boolean().default(false),
     sortOrder: z.number().int().optional(),
     partner: z
