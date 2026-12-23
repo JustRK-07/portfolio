@@ -2,6 +2,8 @@
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import CategoryPill from '../../components/CategoryPill.astro';
+import GitHubIcon from '../../components/GitHubIcon.astro';
+import { projectImageAlt } from '../../data/projectImageAlts';
 
 export async function getStaticPaths() {
   const projects = await getCollection('projects');
@@ -19,15 +21,7 @@ const slug = project.slug;
 const gallery = data.images && data.images.length > 0 ? data.images : [data.thumbnail];
 const { Content } = await project.render();
 
-// Image alt map (mirrors ProjectCard.astro).
-const alts: Record<string, string> = {
-  'adv-cad-validation': 'CAD drawing of test1 (Sheet 0001) with multiple hard-clash markers highlighted across structural members',
-  'intellicredit': 'Credit appraisal memo for Tata Steel, with the nine-node appraisal workflow and the chain of evidence behind each figure',
-  'bekaert-agv': 'AGV chassis monitor showing per-motor driver, PWM, direction and encoder counts',
-  'innovelty-ai': 'The novelty checker: the six-step pipeline from an idea to a filing decision',
-  'foretell-vista': '7-day demand forecast chart for SKU-5821 with a promo flag and confidence band',
-};
-const coverAlt = alts[slug] ?? `${data.title} cover image`;
+const altFor = (i: number) => projectImageAlt(slug, i, data.title);
 
 // JSON-LD: SoftwareSourceCode for richer Google results.
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site).toString();
@@ -115,9 +109,7 @@ const jsonLdString = JSON.stringify(jsonLd);
               rel="noreferrer noopener"
               class="inline-flex items-center gap-2 text-sm text-accent-600 hover:text-accent-500 transition-colors"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1.17-.02-2.13 3.2.69 3.87-1.36 3.87-1.36.52-1.32 1.28-1.67 1.28-1.67 1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.18-3.1-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.15 1.18a10.95 10.95 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.58.23 2.75.11 3.04.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.41-5.25 5.69.41.35.78 1.05.78 2.12 0 1.53-.01 2.76-.01 3.13 0 .31.21.68.8.56C20.21 21.39 23.5 17.08 23.5 12 23.5 5.65 18.35.5 12 .5z"/>
-              </svg>
+              <GitHubIcon />
               <span class="num">source on GitHub</span>
             </a>
           )}
@@ -157,7 +149,7 @@ const jsonLdString = JSON.stringify(jsonLd);
       <!-- Cover image -->
       <img
         src={gallery[0]}
-        alt={coverAlt}
+        alt={altFor(0)}
         class="w-full rounded border border-line bg-cream-200 mb-12"
       />
 
@@ -246,7 +238,7 @@ const jsonLdString = JSON.stringify(jsonLd);
               <figure class="border border-line rounded bg-cream-200 overflow-hidden">
                 <img
                   src={src}
-                  alt={`${data.title} — screen ${i + 2}`}
+                  alt={altFor(i + 1)}
                   class="w-full"
                   loading="lazy"
                 />
