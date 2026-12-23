@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import CategoryPill from '../../components/CategoryPill.astro';
+import RailYardDemo from '../../components/RailYardDemo.astro';
 import GitHubIcon from '../../components/GitHubIcon.astro';
 import { projectImageAlt } from '../../data/projectImageAlts';
 
@@ -272,6 +273,13 @@ const paperJsonLd = pub && {
               </figure>
             ))}
           </div>
+        </section>
+      )}
+
+      {data.demo === 'rail-yard' && (
+        <section class="mb-16" aria-labelledby="demo-heading">
+          <h2 id="demo-heading" class="meta mb-4">// try to double-book a track</h2>
+          <RailYardDemo />
         </section>
       )}
 

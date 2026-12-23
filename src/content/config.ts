@@ -49,6 +49,7 @@ const projects = defineCollection({
       })
       .optional(),
     model: z.enum(['agv']).optional(), // full-width 3D scene on the home page
+    demo: z.enum(['rail-yard']).optional(), // interactive demo on the project page and home page
     caseStudy: z.boolean().default(false),
     sortOrder: z.number().int().optional(),
     partner: z

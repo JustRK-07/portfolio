@@ -1,0 +1,305 @@
+---
+// Try-it-yourself version of the Rail Yard no-overlap rule.
+import { CLOSE, OPEN, barStyle, clock, initial, tracks, trains } from '../scripts/railYardRules';
+
+export interface Props { caseStudyHref?: string }
+const { caseStudyHref } = Astro.props;
+const hours = Array.from({ length: (CLOSE - OPEN) / 60 + 1 }, (_, i) => OPEN + i * 60);
+const waiting = trains.filter((t) => !initial.some((b) => b.train === t.id));
+const hint = 'Drag a waiting train onto a track, or tap a train and then tap a track.';
+---
+
+<div class="card yard" data-yard data-hint={hint}>
+  <div class="queue">
+    <p class="label" id="yard-queue">Waiting trains</p>
+    <div class="slots" data-queue role="group" aria-labelledby="yard-queue">
+      {waiting.map((t) => (
+        <button type="button" class="train" data-train={t.id} aria-pressed="false" aria-describedby="yard-keys">
+          <i class="pad pre"></i><span class="body">{t.id}<small>{t.minutes} min</small></span><i class="pad post"></i>
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div class="board">
+    <div class="hours" aria-hidden="true">
+      {hours.map((h, i) => <span style={`left:${(i / (hours.length - 1)) * 100}%`}>{clock(h)}</span>)}
+    </div>
+    {tracks.map((t) => (
+      <div class="row">
+        <span class="code">{t.code}</span>
+        <div class="lane" data-lane={t.code} role="group" aria-label={`Track ${t.code}`}>
+          {initial.filter((b) => b.track === t.code).map((b) => (
+            <button type="button" class="train on" data-train={b.train} style={barStyle(b)} aria-pressed="false" aria-describedby="yard-keys">
+              <i class="pad pre"></i><span class="body">{b.train}<small>{trains.find((x) => x.id === b.train)!.minutes} min</small></span><i class="pad post"></i>
+            </button>
+          ))}
+        </div>
+      </div>
+    ))}
+    <p class="key"><i class="pad" aria-hidden="true"></i> Setup and clearance time, which also blocks the track</p>
+  </div>
+
+  <div class="result" data-result data-tone="idle">
+    <p aria-live="polite" data-message>{hint}</p>
+    <code data-code hidden></code>
+  </div>
+
+  <div class="foot">
+    <div class="flex flex-wrap gap-2">
+      <button type="button" class="act" data-cancel disabled>Cancel booking</button>
+      <button type="button" class="act" data-reset>Start over</button>
+    </div>
+    {caseStudyHref && <a href={caseStudyHref} class="more">How the real one works →</a>}
+  </div>
+  <p class="note">A browser demo with sample data. It follows the same no-overlap rule the project enforces inside PostgreSQL.</p>
+  <p id="yard-keys" class="sr-only">Press Enter to pick up a train, use the arrow keys to choose a track and time, Enter to book it and Escape to put it back.</p>
+</div>
+
+<style>
+  .yard { padding: 20px; --code: 44px; }
+  .label, .code, .hours { font-size: 0.8rem; color: var(--ink-700); }
+  .code, .hours { font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .slots { display: flex; flex-wrap: wrap; gap: 8px; min-height: 48px; margin-top: 8px; }
+  .board { margin-top: 20px; }
+  .hours { position: relative; height: 22px; margin-left: var(--code); font-size: 0.72rem; }
+  .hours span { position: absolute; transform: translateX(-50%); }
+  .hours span:first-child { transform: none; }
+  .hours span:last-child { transform: translateX(-100%); }
+  .row { display: flex; align-items: center; margin-bottom: 6px; }
+  .code { width: var(--code); flex: none; }
+  .lane {
+    position: relative; flex: 1; height: 56px; border-radius: 4px; background-color: var(--cream-100);
+    background-image: repeating-linear-gradient(90deg, var(--cream-300) 0 1px, transparent 1px calc(100% / 6));
+  }
+  .lane.aim { outline: 2px solid var(--sky-700); outline-offset: 1px; }
+
+  .yard :global(.train) {
+    display: flex; height: 48px; padding: 0; border: 0; border-radius: 4px; overflow: hidden; background: var(--sky-700);
+    color: #fff; font-size: 0.8rem; font-weight: 600; line-height: 1.15; cursor: grab; touch-action: none; user-select: none;
+  }
+  .yard :global(.train .body) { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0 14px; white-space: nowrap; }
+  .yard :global(.train small) { font-size: 0.7rem; font-weight: 400; }
+  .yard :global(.pad) { display: none; background: repeating-linear-gradient(135deg, #8fa3ba 0 3px, #c3cedb 3px 6px); }
+  .yard :global(.train.on), .yard :global(.ghost) { position: absolute; top: 4px; left: var(--l); width: var(--w); height: 48px; }
+  .yard :global(.on .pad), .yard :global(.ghost .pad) { display: block; min-width: 0; }
+  .yard :global(.on .pre), .yard :global(.ghost .pre) { flex: var(--s) 0 0; }
+  .yard :global(.on .post), .yard :global(.ghost .post) { flex: var(--c) 0 0; }
+  .yard :global(.on .body), .yard :global(.ghost .body) { flex: var(--m) 0 0; min-width: 0; padding: 0; overflow: hidden; }
+  .yard :global(.train[aria-pressed='true']) { outline: 3px solid var(--orange-600); outline-offset: 2px; }
+  .yard :global(.train.lifted) { opacity: 0.4; }
+  .yard :global(.train.hit) { background: #a32a18; }
+  .yard :global(.train.shake) { animation: shake 320ms ease; }
+  .yard :global(.ghost) {
+    display: flex; z-index: 2; pointer-events: none; border-radius: 4px; overflow: hidden; opacity: 0.92;
+    background: #3f6240; color: #fff; font-size: 0.8rem; font-weight: 600; box-shadow: 0 6px 16px rgba(27, 26, 23, 0.25);
+  }
+  .yard :global(.ghost .body) { display: flex; align-items: center; justify-content: center; }
+  .yard :global(.ghost.bad) { background: #a32a18; }
+  @keyframes shake { 25% { translate: -5px 0; } 50% { translate: 5px 0; } 75% { translate: -3px 0; } }
+
+  .key { display: flex; align-items: center; gap: 8px; margin: 10px 0 0 var(--code); font-size: 0.8rem; color: var(--ink-700); }
+  .key .pad { display: inline-block; flex: none; width: 22px; height: 12px; border-radius: 2px; }
+  .result { margin-top: 18px; padding: 14px 16px; min-height: 104px; border-radius: 4px; background: var(--cream-100); color: var(--ink-900); font-size: 0.95rem; line-height: 1.5; }
+  .result[data-tone='ok'] { background: #e3ebdd; }
+  .result[data-tone='bad'] { background: #f8ddd3; }
+  .result code { display: block; margin-top: 6px; font-size: 0.74rem; color: var(--ink-700); overflow-wrap: anywhere; }
+  .result code[hidden] { display: none; }
+  .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 14px; }
+  .act { min-height: 40px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 4px; font-size: 0.85rem; color: var(--ink-900); }
+  .act:hover:not(:disabled) { border-color: var(--orange-600); }
+  .act:disabled { opacity: 0.45; cursor: not-allowed; }
+  .more { display: inline-flex; align-items: center; min-height: 40px; color: var(--orange-600); font-size: 0.9rem; }
+  .more:hover { text-decoration: underline; }
+  .note { margin-top: 10px; font-size: 0.8rem; color: var(--ink-500); }
+  @media (max-width: 639px) {
+    .yard { padding: 14px; --code: 34px; }
+    .hours span:nth-child(even) { display: none; }
+    .yard :global(.on .body), .yard :global(.ghost .body) { font-size: 0.68rem; }
+    .yard :global(.on small) { display: none; }
+    .act, .more { min-height: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .yard :global(.train.shake) { animation: none; } }
+</style>
+
+<script>
+  import { CLOSE, CONSTRAINT, OPEN, STEP, barStyle, conflicts, fit, initial, occupied, span, trackOf, tracks, trainOf, type Booking } from '../scripts/railYardRules';
+
+  document.querySelectorAll<HTMLElement>('[data-yard]').forEach((root) => {
+    const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const queue = $('[data-queue]'), result = $('[data-result]'), message = $('[data-message]'), code = $('[data-code]');
+    const cancel = $<HTMLButtonElement>('[data-cancel]');
+    const lanes = [...root.querySelectorAll<HTMLElement>('[data-lane]')];
+    const els = new Map([...root.querySelectorAll<HTMLButtonElement>('[data-train]')].map((e) => [e.dataset.train!, e]));
+
+    let bookings: Booking[] = initial.map((b) => ({ ...b }));
+    let picked: string | null = null;
+    let draft: Booking | null = null;
+    const booked = (id: string) => bookings.find((b) => b.train === id);
+    const list = (bs: Booking[]) => bs.map((b) => b.train).join(' and ');
+
+    const ghost = document.createElement('div');
+    ghost.className = 'ghost';
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.innerHTML = '<i class="pad pre"></i><span class="body"></span><i class="pad post"></i>';
+
+    const say = (tone: string, text: string, detail = '') => {
+      result.dataset.tone = tone;
+      message.textContent = text;
+      code.textContent = detail;
+      code.hidden = !detail;
+    };
+
+    const render = () => {
+      for (const [id, el] of els) {
+        const b = booked(id);
+        const home = b ? lanes.find((l) => l.dataset.lane === b.track)! : queue;
+        if (el.parentElement !== home) {
+          const focused = document.activeElement === el; // moving a node drops focus
+          home.append(el);
+          if (focused) el.focus({ preventScroll: true });
+        }
+        el.classList.toggle('on', !!b);
+        el.setAttribute('style', b ? barStyle(b) : '');
+        el.setAttribute('aria-pressed', String(id === picked));
+        const m = trainOf(id).minutes;
+        el.setAttribute('aria-label', b ? `${id}, ${m} minutes, booked on track ${b.track} ${span(b.start, b.start + m)}` : `${id}, ${m} minutes, waiting`);
+      }
+      cancel.disabled = !picked || !booked(picked);
+    };
+
+    const setDraft = (b: Booking | null) => {
+      draft = b && fit(b);
+      const hits = draft ? conflicts(draft, bookings) : [];
+      for (const [id, el] of els) {
+        el.classList.toggle('hit', hits.some((h) => h.train === id));
+        el.classList.toggle('lifted', !!draft && id === draft.train);
+      }
+      lanes.forEach((l) => l.classList.toggle('aim', l.dataset.lane === draft?.track));
+      if (!draft) return ghost.remove();
+      ghost.setAttribute('style', barStyle(draft));
+      ghost.classList.toggle('bad', hits.length > 0);
+      ghost.querySelector('.body')!.textContent = draft.train;
+      lanes.find((l) => l.dataset.lane === draft!.track)!.append(ghost);
+      const w = occupied(draft);
+      const times = span(draft.start, draft.start + trainOf(draft.train).minutes);
+      say(hits.length ? 'bad' : 'ok',
+        `${draft.train} on ${draft.track}, ${times}. With setup and clearance it needs ${span(w.from, w.until)}${hits.length ? `, which overlaps ${list(hits)}.` : ', and the track is free.'}`);
+    };
+
+    const pick = (id: string | null) => { picked = id; render(); };
+
+    const book = () => {
+      if (!draft) return;
+      const b = draft;
+      const hits = conflicts(b, bookings);
+      const w = occupied(b);
+      setDraft(null);
+      if (hits.length) {
+        const h = occupied(hits[0]);
+        say('bad', `Refused. ${b.train} would need ${b.track} for ${span(w.from, w.until)}, but ${hits[0].train} has it for ${span(h.from, h.until)}. Nothing was changed.`,
+          `conflicting key value violates exclusion constraint "${CONSTRAINT}"`);
+        const el = els.get(b.train)!;
+        el.classList.add('shake');
+        setTimeout(() => el.classList.remove('shake'), 340);
+        pick(b.train);
+        return;
+      }
+      bookings = [...bookings.filter((x) => x.train !== b.train), b];
+      const touch = bookings.find((o) => o !== b && o.track === b.track && (occupied(o).until === w.from || occupied(o).from === w.until));
+      say('ok', `Booked. ${b.train} has ${b.track} for ${span(w.from, w.until)}, including setup and clearance.${touch ? ` It meets ${touch.train} edge to edge, which is allowed because the end of a slot is not part of it.` : ''}`);
+      pick(null);
+    };
+
+    // Pointer: drag to place, or tap a train and then a track.
+    const startAt = (lane: HTMLElement, x: number, grab: number) => {
+      const r = lane.getBoundingClientRect();
+      return OPEN + ((x - r.left) / r.width) * (CLOSE - OPEN) - grab;
+    };
+    const laneAt = (y: number) => {
+      const near = lanes.map((l) => ({ l, r: l.getBoundingClientRect() })).find(({ r }) => y >= r.top - 4 && y <= r.bottom + 4);
+      return near?.l;
+    };
+    let drag: { id: string; x: number; y: number; grab: number; moved: boolean } | null = null;
+
+    for (const [id, el] of els) {
+      el.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        const b = booked(id), m = trainOf(id).minutes;
+        const grab = b ? startAt(el.parentElement!, e.clientX, 0) - b.start : m / 2;
+        drag = { id, x: e.clientX, y: e.clientY, grab, moved: false };
+        el.setPointerCapture(e.pointerId);
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+        if (!drag.moved) { drag.moved = true; message.setAttribute('aria-live', 'off'); pick(id); }
+        const lane = laneAt(e.clientY);
+        if (lane) setDraft({ train: id, track: lane.dataset.lane!, start: startAt(lane, e.clientX, drag.grab) });
+        else if (draft) { setDraft(null); say('idle', `Drop ${id} on a track to book it.`); }
+      });
+      const end = (e: PointerEvent) => {
+        const moved = drag?.moved;
+        drag = null;
+        if (!moved) return;
+        message.setAttribute('aria-live', 'polite');
+        if (e.type === 'pointerup' && draft) book();
+        else { setDraft(null); pick(null); say('idle', root.dataset.hint!); }
+        // Ignore the click the browser sends after a drag.
+        root.addEventListener('click', (c) => c.stopPropagation(), { capture: true, once: true });
+        setTimeout(() => root.dispatchEvent(new MouseEvent('click')), 0);
+      };
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (draft && draft.train === id) return book(); // Enter confirms the keyboard draft
+        // With a train in hand, tapping an occupied slot tries to book over it.
+        if (e.detail > 0 && picked && picked !== id && booked(id)) {
+          const lane = el.parentElement!;
+          setDraft({ train: picked, track: lane.dataset.lane!, start: startAt(lane, e.clientX, 0) });
+          return book();
+        }
+        setDraft(null);
+        if (picked === id) { pick(null); say('idle', root.dataset.hint!); return; }
+        pick(id);
+        const b = booked(id);
+        say('idle', b ? `${id} picked. Tap a track to move it, or cancel its booking.` : `${id} picked. Now tap a track where it should start.`);
+      });
+      el.addEventListener('keydown', (e) => {
+        if (picked !== id) return;
+        if (e.key === 'Escape') { setDraft(null); pick(null); say('idle', root.dataset.hint!); return; }
+        const dx = e.key === 'ArrowLeft' ? -STEP : e.key === 'ArrowRight' ? STEP : 0;
+        const dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+        if (!dx && !dy) return;
+        e.preventDefault();
+        const from = draft ?? booked(id);
+        if (!from) return setDraft({ train: id, track: tracks[0].code, start: OPEN });
+        const i = Math.min(tracks.length - 1, Math.max(0, tracks.indexOf(trackOf(from.track)) + dy));
+        setDraft({ train: id, track: tracks[i].code, start: from.start + dx * (e.shiftKey ? 6 : 1) });
+      });
+    }
+    lanes.forEach((lane) => lane.addEventListener('click', (e) => {
+      if (!picked) return say('idle', 'Pick a train first, then tap a track.');
+      setDraft({ train: picked, track: lane.dataset.lane!, start: startAt(lane, e.clientX, 0) });
+      book();
+    }));
+
+    cancel.addEventListener('click', () => {
+      const id = picked!;
+      const b = booked(id)!;
+      setDraft(null);
+      bookings = bookings.filter((x) => x.train !== id);
+      pick(null);
+      say('ok', `${id} cancelled, so its slot on ${b.track} is free again. Cancelled bookings no longer block a track.`);
+    });
+    $('[data-reset]').addEventListener('click', () => {
+      setDraft(null);
+      bookings = initial.map((b) => ({ ...b }));
+      pick(null);
+      say('idle', root.dataset.hint!);
+    });
+    render();
+  });
+</script>
