@@ -1,4 +1,6 @@
 ---
+import fraunces from '../fonts/fraunces.woff2?url';
+import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 import '../styles/globals.css';
 import Analytics from '@vercel/analytics/astro';
 
@@ -52,15 +54,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString();
     <!-- Icons -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 
-    <!-- Editorial type pairing: Instrument Serif (italic) + Fraunces (display) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Instrument+Serif:ital@0;1&display=swap"
-      media="print"
-      onload="this.setAttribute('media','all')"
-    />
+    <!-- The two fonts every page starts with, fetched early so text does not change shape. -->
+    <link rel="preload" href={fraunces} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin />
 
     <!-- Open Graph -->
     <meta property="og:type" content={type} />

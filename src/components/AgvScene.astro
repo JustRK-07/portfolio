@@ -262,12 +262,17 @@ const hint = 'Drag the rover to turn it, or pick a part.';
     });
   };
 
-  // Fetch the footage and 3D code only when the scene is close to the screen.
+  // Fetch the footage and 3D code only when the scene is close to the screen,
+  // and only once the page itself has loaded and gone quiet.
+  const settled = new Promise<void>((done) => {
+    const wait = () => ('requestIdleCallback' in window ? requestIdleCallback(() => done(), { timeout: 1500 }) : setTimeout(done, 300));
+    if (document.readyState === 'complete') wait(); else addEventListener('load', wait, { once: true });
+  });
   document.querySelectorAll<HTMLElement>('[data-agv]').forEach((root) => {
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
-      void init(root);
+      void settled.then(() => init(root));
     }, { rootMargin: '300px' });
     io.observe(root);
   });

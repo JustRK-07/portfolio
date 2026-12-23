@@ -34,8 +34,8 @@ export default {
       fontFamily: {
         sans:    ['"Inter Variable"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono:    ['"JetBrains Mono Variable"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
-        serif:   ['"Instrument Serif"', '"Fraunces"', 'ui-serif', 'Georgia', 'serif'],
-        display: ['"Fraunces"', '"Instrument Serif"', 'ui-serif', 'Georgia', 'serif'],
+        serif:   ['"Fraunces"', '"Fraunces Fallback"', 'ui-serif', 'Georgia', 'serif'],
+        display: ['"Fraunces"', '"Fraunces Fallback"', 'ui-serif', 'Georgia', 'serif'],
       },
       letterSpacing: {
         'meta': '0.12em',

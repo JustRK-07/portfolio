@@ -6,6 +6,31 @@
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/jetbrains-mono';
 
+/* Headings. Hosted here, cut down to Latin letters and weights 400-800. */
+@font-face {
+  font-family: 'Fraunces';
+  src: url('../fonts/fraunces.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+}
+/* System fonts resized to match, so nothing moves if a font arrives late. */
+@font-face {
+  font-family: 'Fraunces Fallback';
+  src: local('Georgia');
+  size-adjust: 101%;
+  ascent-override: 96.8%;
+  descent-override: 25.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial');
+  size-adjust: 107.06%;
+  ascent-override: 90.49%;
+  descent-override: 22.56%;
+  line-gap-override: 0%;
+}
+
 :root {
   /* Surface */
   --cream-50:  #FBF7F0;
@@ -83,7 +108,7 @@
   html {
     background: var(--cream-100);
     color: var(--ink-900);
-    font-family: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+    font-family: 'Inter Variable', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;

@@ -4,6 +4,7 @@ import Base from '../layouts/Base.astro';
 import ContactIcon from '../components/ContactIcon.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import AgvScene from '../components/AgvScene.astro';
+import { shot } from '../data/shot';
 import { projectShort as short } from '../data/projectShort';
 
 const bySort = (a: { data: { sortOrder?: number } }, b: { data: { sortOrder?: number } }) =>
@@ -96,7 +97,7 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
       <ul class="index" data-peek-list>
         {rest.map((p) => (
           <li>
-            <a href={`/projects/${p.slug}/`} data-peek={p.data.images?.[0] ?? p.data.thumbnail}>
+            <a href={`/projects/${p.slug}/`} data-peek={shot(p.data.images?.[0] ?? p.data.thumbnail, 'peek')}>
               <h3>{split(p.data.title)[0].replace(' Slot & Conflict Manager', '')}</h3>
               <p>{short[p.slug] ?? p.data.summary}</p>
               <span>{note[p.slug] ?? p.data.category}</span>
@@ -106,7 +107,9 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
       </ul>
     </section>
 
-    <div class="peek" data-peek-card aria-hidden="true"><img alt="" width="300" height="188" /></div>
+    <div class="peek" data-peek-card aria-hidden="true">
+      {rest.map((p) => <img alt="" width="300" height="188" data-src={shot(p.data.images?.[0] ?? p.data.thumbnail, 'peek')} />)}
+    </div>
 
     <section id="experience" class="split" aria-labelledby="exp-h">
       <h2 id="exp-h">Experience</h2>
@@ -189,45 +192,63 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
     }), { rootMargin: '-40% 0px -55% 0px' });
     document.querySelectorAll('main > section[id]').forEach((s) => io.observe(s));
 
-    // Screenshot that trails the cursor over the project list. Mouse only.
+    // Screenshot that follows the cursor over the project list. Mouse only.
     const list = document.querySelector<HTMLElement>('[data-peek-list]')!;
     const card = document.querySelector<HTMLElement>('[data-peek-card]')!;
-    const img = card.querySelector('img')!;
+    const shots = [...card.querySelectorAll('img')];
     if (matchMedia('(hover: hover) and (min-width: 1100px)').matches) {
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const at = { x: 0, y: 0 }, to = { x: 0, y: 0 };
-      let on = false, frame = 0;
-      const step = () => {
-        const k = still ? 1 : 0.16;
+      let mouse: { x: number; y: number } | null = null;
+      let moved = false, on = false, frame = 0, last = 0;
+
+      // All the previews are fetched shortly before the list is reached, so none loads mid-hover.
+      const fetchShots = () => shots.forEach((s) => { if (!s.src) { s.src = s.dataset.src!; void s.decode().catch(() => {}); } });
+      const near = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) return;
+        near.disconnect();
+        if (document.readyState === 'complete') fetchShots(); else addEventListener('load', fetchShots, { once: true });
+      }, { rootMargin: '600px' });
+      near.observe(list);
+
+      const hide = () => { on = false; delete card.dataset.on; };
+      const aim = () => {
+        const row = mouse && document.elementFromPoint(mouse.x, mouse.y)?.closest<HTMLElement>('[data-peek]');
+        if (!row) return hide();
+        // Stays clear of the row's own text, swaying with the cursor.
+        const r = row.getBoundingClientRect();
+        to.x = r.right - 465 + ((mouse!.x - r.left) / r.width - 0.5) * 24;
+        // Below the row, or above it near the bottom of the screen.
+        to.y = r.bottom + 196 < innerHeight ? r.bottom + 4 : r.top - 194;
+        shots.forEach((s) => s.toggleAttribute('data-now', s.dataset.src === row.dataset.peek));
+        if (!on) { on = true; at.x = to.x; at.y = to.y; card.dataset.on = ''; }
+      };
+      const step = (t: number) => {
+        frame = 0;
+        if (moved) { moved = false; aim(); }
+        // The same speed on a 60 Hz and a 144 Hz screen.
+        const k = still ? 1 : 1 - Math.exp(-Math.min(t - last, 50) / 55);
+        last = t;
         at.x += (to.x - at.x) * k;
         at.y += (to.y - at.y) * k;
-        const lean = still ? 0 : Math.max(-6, Math.min(6, (to.x - at.x) * 0.05));
-        card.style.transform = `translate(${at.x}px, ${at.y}px) rotate(${lean}deg)`;
-        frame = Math.abs(to.x - at.x) + Math.abs(to.y - at.y) > 0.3 ? requestAnimationFrame(step) : 0;
+        card.style.transform = `translate3d(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px, 0)`;
+        if (on && Math.abs(to.x - at.x) + Math.abs(to.y - at.y) > 0.3) frame = requestAnimationFrame(step);
       };
-      list.addEventListener('pointermove', (e) => {
-        const a = (e.target as Element).closest<HTMLElement>('[data-peek]');
-        if (!a) return;
-        // Stays clear of the row's own text, swaying with the cursor.
-        const r = list.getBoundingClientRect();
-        to.x = r.right - 465 + ((e.clientX - r.left) / r.width - 0.5) * 24;
-        // Below the row, or above it near the bottom of the screen.
-        const row = a.getBoundingClientRect();
-        to.y = row.bottom + 196 < innerHeight ? row.bottom + 4 : row.top - 194;
-        if (!img.src.endsWith(a.dataset.peek!)) img.src = a.dataset.peek!;
-        if (!on) { on = true; at.x = to.x; at.y = to.y; card.dataset.on = ''; }
-        if (!frame) frame = requestAnimationFrame(step);
-      });
-      const hide = () => { on = false; delete card.dataset.on; };
-      list.addEventListener('pointerleave', hide);
-      addEventListener('scroll', hide, { passive: true });
+      const wake = () => {
+        moved = true;
+        if (!frame) { last = performance.now(); frame = requestAnimationFrame(step); }
+      };
+      list.addEventListener('pointermove', (e) => { mouse = { x: e.clientX, y: e.clientY }; fetchShots(); wake(); });
+      list.addEventListener('pointerleave', () => { mouse = null; hide(); });
+      // While scrolling, the preview moves on to whichever row is now under the cursor.
+      addEventListener('scroll', () => { if (mouse) wake(); }, { passive: true });
     }
   </script>
 </Base>
 
 <style>
   .wrap { width: min(960px, 100% - 48px); margin-inline: auto; }
-  h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; color: var(--ink-900); }
+  h1, h2, h3 { font-family: 'Fraunces', 'Fraunces Fallback', Georgia, serif; color: var(--ink-900); }
   main section { scroll-margin-top: 88px; }
   main { color: var(--ink-700); }
 
@@ -258,19 +279,20 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
   #work > h2 { margin-bottom: 20px; }
   .index { margin-top: 88px; border-top: 1px solid var(--cream-300); }
   .index a { display: grid; grid-template-columns: 176px 1fr auto; gap: 24px; align-items: baseline; padding: 17px 0; border-bottom: 1px solid var(--cream-300); }
-  .index h3 { font-size: 1.15rem; font-weight: 600; line-height: 1.25; transition: color 200ms ease; }
+  .index h3 { font-size: 1.15rem; font-weight: 600; line-height: 1.25; transition: color 120ms ease; }
   .index a:hover h3 { color: var(--orange-600); }
   .index span { font-size: 0.88rem; color: var(--ink-500); }
-  .index li { transition: opacity 220ms ease; }
+  .index li { transition: opacity 140ms ease; }
   .peek { display: none; }
   @media (hover: hover) and (min-width: 861px) {
     .index:hover li:not(:hover) { opacity: 0.4; }
     .peek {
-      display: block; position: fixed; z-index: 20; top: 0; left: 0; width: 300px; pointer-events: none; opacity: 0; transition: opacity 180ms ease;
+      display: block; position: fixed; z-index: 20; top: 0; left: 0; width: 302px; height: 190px; pointer-events: none; opacity: 0; will-change: transform, opacity; transition: opacity 90ms ease;
       border: 1px solid var(--cream-300); border-radius: 6px; overflow: hidden; background: var(--cream-50); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.45);
     }
     .peek[data-on] { opacity: 1; }
-    .peek img { width: 300px; height: 188px; object-fit: cover; object-position: top left; }
+    .peek img { position: absolute; inset: 0; width: 300px; height: 188px; visibility: hidden; }
+    .peek img[data-now] { visibility: visible; }
   }
 
   .split { display: grid; grid-template-columns: 176px 1fr; gap: 24px; margin-top: 104px; }

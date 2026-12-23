@@ -25,6 +25,8 @@ const tableBox = () => (tree) => {
 export default defineConfig({
   site: 'https://www.rushabhkalme.me',
   output: 'static',
+  // Fetches a page of this site as soon as someone points at its link.
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   markdown: { rehypePlugins: [tableBox] },
   integrations: [
     mdx(),
