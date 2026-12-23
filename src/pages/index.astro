@@ -113,7 +113,7 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
         {experience.map((e) => (
           <li>
             <div class="head">
-              <h3>{e.data.company.replace(', Pune', '')}</h3>
+              <h3>{e.data.website ? <a href={e.data.website} {...ext(e.data.website)}>{e.data.company.replace(', Pune', '')} <span aria-hidden="true">↗</span></a> : e.data.company}</h3>
               <span>{e.data.period}</span>
             </div>
             <p class="role">{work[e.slug]?.did ?? e.data.role}</p>
@@ -279,6 +279,9 @@ const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'nor
   .head { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }
   .head h3 { font-size: 1.15rem; font-weight: 600; line-height: 1.25; }
   .head h3.long { font-family: inherit; font-size: 1rem; max-width: 56ch; text-wrap: pretty; }
+  .head h3 a { transition: color 200ms ease; }
+  .head h3 a:hover { color: var(--orange-600); }
+  .head h3 a span { font: 400 0.85rem Inter Variable, sans-serif; }
   .head span { flex: none; font-size: 0.88rem; color: var(--ink-500); }
   .role { color: var(--ink-900); font-weight: 500; margin: 2px 0 8px; }
   #research .role { font-weight: 400; color: var(--ink-700); margin-bottom: 0; }

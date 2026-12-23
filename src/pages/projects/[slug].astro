@@ -123,6 +123,9 @@ const paperJsonLd = pub && {
           {data.demoUrl && <a href={data.demoUrl} target="_blank" rel="noreferrer noopener" class="button">Live demo ↗</a>}
           <p>{[data.year, data.category, data.role].filter(Boolean).join(' · ')}</p>
         </div>
+        {data.partner?.url && (
+          <p class="with">Industry project with <a href={data.partner.url} target="_blank" rel="noreferrer noopener">{data.partner.name.replace(' Limited', '')} ↗</a></p>
+        )}
       </header>
 
       {cover && (
@@ -284,6 +287,9 @@ const paperJsonLd = pub && {
   .lede { max-width: 62ch; margin-top: 20px; font-size: 1.06rem; line-height: 1.65; }
   .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 26px; font-size: 0.95rem; }
   .facts p { color: var(--ink-500); }
+  .with { margin-top: 14px; font-size: 0.95rem; }
+  .with a { color: var(--orange-600); }
+  .with a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 4px; background: #c8451f; color: #fff; font-weight: 500; }
   .button:hover { background: #a93a19; }
 
