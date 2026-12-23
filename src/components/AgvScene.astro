@@ -69,8 +69,16 @@ const hint = 'Drag the rover to turn it, or pick a part.';
   </div>
 
   <div class="tools">
-    <button type="button" class="btn" data-agv-drive hidden>Drive in again</button>
+    <button type="button" class="btn go" data-agv-drive hidden>Drive the rover</button>
     <button type="button" class="btn" data-agv-play hidden>Play video</button>
+  </div>
+
+  <div class="pad" data-agv-pad role="group" aria-label="Steer the rover" hidden>
+    {[['Turn left', 0, 1, 'M15 5l-7 7 7 7'], ['Forward', 1, 0, 'M5 15l7-7 7 7'], ['Reverse', -1, 0, 'M5 9l7 7 7-7'], ['Turn right', 0, -1, 'M9 5l7 7-7 7']].map(([name, throttle, turn, d]) => (
+      <button type="button" aria-label={String(name)} data-throttle={throttle} data-turn={turn}>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={String(d)} /></svg>
+      </button>
+    ))}
   </div>
 </article>
 
@@ -112,6 +120,15 @@ const hint = 'Drag the rover to turn it, or pick a part.';
   }
   .btn:hover { border-color: var(--orange-300); }
   .btn[aria-pressed='true'] { background: var(--orange-600); border-color: var(--orange-600); }
+  .btn.go { background: var(--orange-600); border-color: var(--orange-600); color: #fff; }
+  .btn.go:hover { background: #a93a19; }
+  .pad { position: absolute; right: 14px; bottom: 14px; display: flex; gap: 8px; }
+  .pad button {
+    display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid rgba(251, 247, 240, 0.45); border-radius: 6px;
+    background: rgba(27, 26, 23, 0.78); color: #fff; touch-action: none; user-select: none; -webkit-touch-callout: none;
+  }
+  .pad button:hover { border-color: var(--orange-300); }
+  .pad button[data-on] { background: var(--orange-600); border-color: var(--orange-600); }
   .scene :focus-visible { outline-color: var(--orange-300); }
   @media (pointer: coarse) { .btn { min-height: 44px; } }
 
@@ -120,6 +137,7 @@ const hint = 'Drag the rover to turn it, or pick a part.';
     .bg { bottom: auto; height: var(--stage); border-radius: 6px 6px 0 0; }
     .bg::after { background: linear-gradient(180deg, rgba(27, 26, 23, 0.3) 40%, var(--ink-900) 100%); }
     canvas { height: calc(var(--stage) + 28px); }
+    .pad { top: calc(var(--stage) - 58px); bottom: auto; left: 0; right: 0; justify-content: center; }
     .copy { width: auto; min-height: 0; padding: 34px 20px 24px; }
   }
 </style>
@@ -164,6 +182,7 @@ const hint = 'Drag the rover to turn it, or pick a part.';
     const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-agv-part]')];
     let current: string | null = null;
     const pick = (id: string | null) => {
+      if (driving) setDriving(false);
       current = id;
       buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.agvPart === id)));
       fact.textContent = buttons.find((b) => b.dataset.agvPart === id)?.dataset.fact ?? root.dataset.hint!;
@@ -172,8 +191,61 @@ const hint = 'Drag the rover to turn it, or pick a part.';
     buttons.forEach((b) => b.addEventListener('click', () => pick(current === b.dataset.agvPart ? null : b.dataset.agvPart!)));
 
     const drive = $<HTMLButtonElement>('[data-agv-drive]');
-    drive.hidden = still;
-    drive.addEventListener('click', () => { pick(null); model.driveIn(); });
+    const pad = $('[data-agv-pad]');
+    drive.hidden = false;
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const how = `${touch ? 'Hold the arrows to steer.' : 'Steer with the arrow keys or WASD.'}${still ? '' : ' Let go and it finds the yellow tape again.'}`;
+    let driving = false;
+    const held = new Map<string, [number, number]>();
+    const send = () => {
+      let throttle = 0, turn = 0;
+      for (const [t, r] of new Map([...held.values()].map((v) => [String(v), v])).values()) { throttle += t; turn += r; }
+      model.steer(throttle, turn);
+      pad.querySelectorAll<HTMLElement>('button').forEach((b) =>
+        b.toggleAttribute('data-on', [...held.values()].some((v) => String(v) === `${b.dataset.throttle},${b.dataset.turn}`)));
+    };
+    const letGo = () => { held.clear(); send(); };
+    const setDriving = (on: boolean) => {
+      if (on) pick(null);
+      driving = on;
+      letGo();
+      model.drive(on);
+      pad.hidden = !on;
+      drive.textContent = on ? 'Stop driving' : 'Drive the rover';
+      fact.textContent = on ? how : root.dataset.hint!;
+    };
+    drive.addEventListener('click', () => setDriving(!driving));
+
+    const keys: Record<string, [number, number]> = {
+      ArrowUp: [1, 0], KeyW: [1, 0], ArrowDown: [-1, 0], KeyS: [-1, 0],
+      ArrowLeft: [0, 1], KeyA: [0, 1], ArrowRight: [0, -1], KeyD: [0, -1],
+    };
+    let onScreen = true;
+    new IntersectionObserver(([e]) => {
+      onScreen = e.isIntersecting;
+      if (!onScreen) letGo();
+    }, { threshold: 0.3 }).observe(canvas);
+    addEventListener('keydown', (e) => {
+      // Arrow keys go back to scrolling the page once the scene is out of view.
+      if (!driving || !onScreen || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.code === 'Escape') return setDriving(false);
+      if (!keys[e.code]) return;
+      e.preventDefault();
+      if (!held.has(e.code)) { held.set(e.code, keys[e.code]); send(); }
+    });
+    addEventListener('keyup', (e) => { if (held.delete(e.code)) send(); });
+    addEventListener('blur', letGo);
+    pad.querySelectorAll<HTMLButtonElement>('button').forEach((b, i) => {
+      const id = `pad${i}`;
+      const press = () => { held.set(id, [Number(b.dataset.throttle), Number(b.dataset.turn)]); send(); };
+      const lift = () => { if (held.delete(id)) send(); };
+      b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); press(); });
+      for (const t of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) b.addEventListener(t, lift);
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+      // Enter or Space holds the button from the keyboard.
+      b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); } });
+      b.addEventListener('keyup', (e) => { if (e.key === 'Enter' || e.key === ' ') lift(); });
+    });
 
     // With a mouse, the rover turns a little towards the cursor.
     if (!still && matchMedia('(hover: hover)').matches) {
@@ -196,6 +268,7 @@ const hint = 'Drag the rover to turn it, or pick a part.';
     });
     for (const t of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(t, () => { from = null; });
     canvas.addEventListener('keydown', (e) => {
+      if (driving) return;
       const d = ({ ArrowLeft: [-0.2, 0], ArrowRight: [0.2, 0], ArrowUp: [0, 0.12], ArrowDown: [0, -0.12] } as Record<string, number[]>)[e.key];
       if (!d) return;
       e.preventDefault();

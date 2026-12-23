@@ -4,7 +4,7 @@
 import {
   BoxGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, Color, CylinderGeometry,
   DirectionalLight, ExtrudeGeometry, Group, MathUtils, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, Path, PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator,
+  MeshStandardMaterial, Path, PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, ShapeGeometry,
   Scene, ShadowMaterial, Shape, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector3, WebGLRenderer,
   ACESFilmicToneMapping,
 } from 'three';
@@ -17,6 +17,10 @@ export type PartId = 'camera' | 'battery' | 'control' | 'drive';
 export interface AgvModel {
   focus(part: PartId | null): void;
   driveIn(): void;
+  /** Put the rover on its tape loop (true) or park it again (false). */
+  drive(on: boolean): void;
+  /** Throttle and steering, each -1 to 1. Both at 0 hands back to the line follower. */
+  steer(throttle: number, turn: number): void;
   rotate(dYaw: number, dPitch: number): void;
   /** Lean the view towards the cursor; both values run from -0.5 to 0.5. */
   look(x: number, y: number): void;
@@ -27,8 +31,17 @@ const DECK = 1.42; // height of the deck
 const START = -8; // where the drive-in begins; the rover fades in as it sets off
 const DRIVE_MS = 1900;
 
+// Driving. The loop is an ellipse of tape around the parked spot.
+const LOOP = { x: 4.7, z: 4.4 };
+const LIMIT = 6; // how far from the middle a visitor can drive
+const TOP_SPEED = 4.2;
+const TOP_TURN = 1.7; // radians a second
+const HALF_TRACK = 2.72;
+const HANDBACK_MS = 1500; // idle time before the line follower takes over
+
 interface View { yaw: number; pitch: number; dist: number; y: number }
 const HOME: View = { yaw: 0.78, pitch: 0.3, dist: 21, y: 3.3 };
+const DRIVE_VIEW: View = { yaw: 0.35, pitch: 0.62, dist: 35, y: 2.1 };
 const VIEWS: Record<PartId, View> = {
   camera: { yaw: 0.45, pitch: 0.12, dist: 16.5, y: 4.4 },
   battery: { yaw: 0.6, pitch: 0.62, dist: 16.5, y: 3.1 },
@@ -290,6 +303,20 @@ export function createAgvModel(canvas: HTMLCanvasElement, opts: { still: boolean
   cast.receiveShadow = true;
   rig.add(blob, cast);
   scene.add(rig);
+  rover.rotation.order = 'YXZ';
+
+  const ring = new Shape();
+  ring.absellipse(0, 0, LOOP.x + 0.28, LOOP.z + 0.28, 0, Math.PI * 2);
+  const inner = new Path();
+  inner.absellipse(0, 0, LOOP.x - 0.28, LOOP.z - 0.28, 0, Math.PI * 2);
+  ring.holes.push(inner);
+  const tapeMat = new MeshStandardMaterial({ color: '#e3a500', roughness: 0.85, transparent: true, opacity: 0, depthWrite: false });
+  const tape = new Mesh(new ShapeGeometry(ring, 96), tapeMat);
+  tape.rotation.x = -Math.PI / 2;
+  tape.position.y = 0.005;
+  tape.renderOrder = -1; // under the rover's shadow
+  tape.visible = false;
+  scene.add(tape);
 
   let visible = false;
   let frame = 0;
@@ -297,6 +324,11 @@ export function createAgvModel(canvas: HTMLCanvasElement, opts: { still: boolean
   let driveT = opts.still ? 1 : 0;
   let glowNow = 0;
   let active: PartId | null = null;
+  let driving = false;
+  let lap = 1; // direction round the loop
+  let idle = 0;
+  const pose = { x: 0, z: 0, h: 0, v: 0, w: 0 };
+  const stick = { throttle: 0, turn: 0 };
   const now: View = { ...HOME };
   let goal: View = { ...HOME };
   const lean = { x: 0, y: 0 };
@@ -304,12 +336,45 @@ export function createAgvModel(canvas: HTMLCanvasElement, opts: { still: boolean
   const glow = new Color('#e55934');
   for (const id of Object.keys(parts) as PartId[]) for (const m of parts[id]) { m.emissive = glow; m.emissiveIntensity = 0; }
 
+  const spin = [0, 0]; // how far the wheels on each side have turned
+  const move = (dt: number) => {
+    let v = stick.throttle * TOP_SPEED;
+    let w = stick.turn * TOP_TURN;
+    idle = v || w ? 0 : idle + dt * 1000;
+    if (!opts.still && idle > HANDBACK_MS) {
+      // Line follower: aim for a point on the tape a little way ahead.
+      const at = Math.atan2(pose.z / LOOP.z, pose.x / LOOP.x);
+      if (idle - dt * 1000 <= HANDBACK_MS) {
+        const along = -LOOP.x * Math.sin(at) * Math.sin(pose.h) + LOOP.z * Math.cos(at) * Math.cos(pose.h);
+        lap = along < 0 ? -1 : 1;
+      }
+      const ahead = at + lap * 0.5;
+      const want = Math.atan2(LOOP.x * Math.cos(ahead) - pose.x, LOOP.z * Math.sin(ahead) - pose.z);
+      const err = Math.atan2(Math.sin(want - pose.h), Math.cos(want - pose.h));
+      w = MathUtils.clamp(err * 2.4, -TOP_TURN, TOP_TURN);
+      v = TOP_SPEED * 0.75 * Math.max(0.15, Math.cos(err));
+    }
+    // The motors take a moment to reach the speed asked of them.
+    const k = 1 - Math.exp(-5 * dt);
+    pose.v += (v - pose.v) * k;
+    pose.w += (w - pose.w) * k;
+    pose.h += pose.w * dt;
+    pose.x += Math.sin(pose.h) * pose.v * dt;
+    pose.z += Math.cos(pose.h) * pose.v * dt;
+    const far = Math.hypot(pose.x, pose.z);
+    if (far > LIMIT) { pose.x *= LIMIT / far; pose.z *= LIMIT / far; }
+    // Turning on the spot runs the two sides in opposite directions.
+    spin[0] += ((pose.v + pose.w * HALF_TRACK) * dt) / WHEEL_R;
+    spin[1] += ((pose.v - pose.w * HALF_TRACK) * dt) / WHEEL_R;
+  };
+
   const draw = () => {
     const e = 1 - (1 - driveT) ** 3;
     const z = START * (1 - e);
-    rig.position.z = z;
+    rig.position.set(pose.x, 0, pose.z + z);
+    rover.rotation.y = blob.rotation.z = pose.h;
     canvas.style.opacity = String(Math.min(1, driveT * 5));
-    for (const w of wheels) w.rotation.x = z / WHEEL_R;
+    wheels.forEach((w, i) => { w.rotation.x = z / WHEEL_R + spin[i < 2 ? 0 : 1]; });
     // The nose dips slightly as it brakes to a stop.
     rover.rotation.x = driveT > 0.72 && driveT < 1 ? Math.sin(((driveT - 0.72) / 0.28) * Math.PI) * 0.012 : 0;
     const yaw = now.yaw - lean.x * 0.9;
@@ -327,6 +392,11 @@ export function createAgvModel(canvas: HTMLCanvasElement, opts: { still: boolean
     if (driveT < 1) driveT = Math.min(1, driveT + (dt * 1000) / DRIVE_MS);
     const k = 1 - Math.exp(-6 * dt);
     let rest = 0;
+    if (driving) move(dt);
+    const ink = driving ? 1 : 0;
+    tapeMat.opacity = MathUtils.lerp(tapeMat.opacity, ink, k);
+    tape.visible = tapeMat.opacity > 0.01;
+    rest += Math.abs(tapeMat.opacity - ink);
     for (const key of ['yaw', 'pitch', 'dist', 'y'] as const) {
       now[key] = MathUtils.lerp(now[key], goal[key], k);
       rest += Math.abs(goal[key] - now[key]);
@@ -340,7 +410,7 @@ export function createAgvModel(canvas: HTMLCanvasElement, opts: { still: boolean
     rest += Math.abs(glowNow - g);
     for (const id of Object.keys(parts) as PartId[]) for (const m of parts[id]) m.emissiveIntensity = id === active ? glowNow : 0;
     draw();
-    if (visible && (driveT < 1 || rest > 0.002)) frame = requestAnimationFrame(tick);
+    if (visible && (driving || driveT < 1 || rest > 0.002)) frame = requestAnimationFrame(tick);
   };
   const wake = () => {
     if (frame || !visible || document.hidden) return;
@@ -383,14 +453,36 @@ export function createAgvModel(canvas: HTMLCanvasElement, opts: { still: boolean
       goal = { ...v, yaw: v.yaw + Math.round((goal.yaw - v.yaw) / (Math.PI * 2)) * Math.PI * 2 };
       wake();
     },
+    drive(on) {
+      if (on === driving) return;
+      driving = on;
+      stick.throttle = stick.turn = 0;
+      if (on) {
+        this.look(0, 0);
+        driveT = 1;
+        idle = HANDBACK_MS - 400; // sets off by itself almost at once
+        goal = { ...DRIVE_VIEW, yaw: DRIVE_VIEW.yaw + Math.round((goal.yaw - DRIVE_VIEW.yaw) / (Math.PI * 2)) * Math.PI * 2 };
+        wake();
+      } else {
+        Object.assign(pose, { x: 0, z: 0, h: 0, v: 0, w: 0 });
+        spin[0] = spin[1] = 0;
+        if (opts.still) this.focus(null);
+        else this.driveIn();
+      }
+    },
+    steer(throttle, turn) {
+      stick.throttle = throttle;
+      stick.turn = turn;
+      wake();
+    },
     driveIn() {
       this.focus(null);
       driveT = 0;
       wake();
     },
     look(x, y) {
-      leanTo.x = x;
-      leanTo.y = y;
+      leanTo.x = driving ? 0 : x;
+      leanTo.y = driving ? 0 : y;
       wake();
     },
     rotate(dYaw, dPitch) {
