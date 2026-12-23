@@ -1,0 +1,204 @@
+---
+// Full-width featured project: real workshop footage behind a 3D rover that
+// sits on top of the page and overlaps the lower edge of the scene.
+import CategoryPill from './CategoryPill.astro';
+
+export interface Props {
+  index: number;
+  total: number;
+  title: string;
+  slug: string;
+  year: number;
+  category: string;
+  summary: string;
+  metric: { label: string; value: string };
+  partner?: { name: string; url: string };
+}
+const { index, total, title, slug, year, category, summary, metric, partner } = Astro.props;
+const pad = (n: number) => String(n).padStart(2, '0');
+
+const parts = [
+  { id: 'camera', name: 'Camera', fact: 'Looks down at 45° from the mast to find the tape line ahead.' },
+  { id: 'battery', name: 'Batteries', fact: 'LiFePO4 pack designed at 25.6 V and 120 Ah, for a 6–8 hour shift.' },
+  { id: 'control', name: 'Control tray', fact: 'One driver per motor, with encoder feedback closing the speed loop.' },
+  { id: 'drive', name: 'Wheels', fact: 'Four driven 152 mm wheels, rated at 21 Nm each.' },
+];
+const hint = 'Drag the rover to turn it, or pick a part.';
+---
+
+<article class="scene" data-agv data-hint={hint}>
+  <div class="bg">
+    <video
+      src="/videos/bekaert-agv-loop.mp4"
+      poster="/images/projects/agv-scene.webp"
+      muted loop playsinline preload="none"
+      aria-label="Workshop footage of the real AGV following yellow tape"
+      data-agv-video
+    ></video>
+  </div>
+
+  <canvas
+    data-agv-canvas
+    role="img"
+    aria-label="3D model of the AGV: a white deck on four green and silver wheels, orange batteries, an electronics tray and a camera on a tall mast. Use the arrow keys to turn it."
+  ></canvas>
+
+  <div class="copy">
+    <div class="flex items-center gap-3 mb-4">
+      <span class="count">{pad(index)} / {pad(total)}</span>
+      <CategoryPill label={category} />
+    </div>
+    <h3 class="font-display font-extrabold text-3xl lg:text-4xl tracking-tight leading-[1.05] text-balance mb-4">
+      <a href={`/projects/${slug}/`}>{title}</a>
+    </h3>
+    <p class="summary text-pretty">{summary}</p>
+    <p class="facts">
+      <span><b>{metric.value}</b> {metric.label}</span>
+      <span>{year}</span>
+      {partner && <a href={partner.url} target="_blank" rel="noreferrer noopener" aria-label={`Partner: ${partner.name}`}>{partner.name} ↗</a>}
+    </p>
+    <a href={`/projects/${slug}/`} class="view">View project →</a>
+    <div class="controls" data-agv-controls hidden>
+      <div class="flex flex-wrap gap-2" role="group" aria-label="AGV parts">
+        {parts.map((p) => (
+          <button type="button" class="btn" aria-pressed="false" data-agv-part={p.id} data-fact={p.fact}>{p.name}</button>
+        ))}
+      </div>
+      <p class="fact" aria-live="polite" data-agv-fact>{hint}</p>
+    </div>
+  </div>
+
+  <div class="tools">
+    <button type="button" class="btn" data-agv-drive hidden>Drive in again</button>
+    <button type="button" class="btn" data-agv-play hidden>Play video</button>
+  </div>
+</article>
+
+<style>
+  .scene { --over: 56px; position: relative; margin-bottom: var(--over); color: var(--cream-50); }
+  .bg { position: absolute; inset: 0; overflow: hidden; border-radius: 6px; background: var(--ink-900); }
+  .bg video { width: 100%; height: 100%; object-fit: cover; opacity: 0.95; }
+  .bg::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, rgba(27, 26, 23, 0.94) 0%, rgba(27, 26, 23, 0.84) 38%, rgba(27, 26, 23, 0.12) 66%);
+  }
+  canvas {
+    position: absolute; left: 0; top: 0; width: 100%; height: calc(100% + var(--over));
+    touch-action: pan-y; cursor: grab; user-select: none;
+  }
+  canvas:active { cursor: grabbing; }
+  /* Drags that start over the text still reach the rover. */
+  .copy { position: relative; pointer-events: none; width: 46%; min-height: 540px; padding: 40px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .copy a, .copy button { pointer-events: auto; }
+  h3, h3 a { color: var(--cream-50); }
+  h3 a:hover { color: var(--orange-300); }
+  .count { font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: 0.875rem; color: var(--orange-300); }
+  .summary { color: #ddd6c9; }
+  .facts { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 18px 0; font-size: 0.9rem; color: #c9c1b3; }
+  .facts b { color: var(--cream-50); font-weight: 600; }
+  .facts a { color: var(--orange-300); }
+  .facts a:hover { text-decoration: underline; }
+  .view { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 4px; background: var(--orange-600); color: #fff; font-weight: 500; transition: background 200ms ease; }
+  .view:hover { background: #a93a19; }
+  .controls { margin-top: 26px; }
+  .fact { margin-top: 12px; min-height: 2.9em; font-size: 0.9rem; line-height: 1.45; color: #ddd6c9; }
+  .tools { position: absolute; top: 14px; right: 14px; display: flex; gap: 8px; }
+  .btn {
+    min-height: 36px; padding: 0 13px; border: 1px solid rgba(251, 247, 240, 0.45); border-radius: 999px;
+    background: rgba(27, 26, 23, 0.72); color: var(--cream-50); font-size: 0.82rem; cursor: pointer;
+    transition: background 200ms ease, border-color 200ms ease;
+  }
+  .btn:hover { border-color: var(--orange-300); }
+  .btn[aria-pressed='true'] { background: var(--orange-600); border-color: var(--orange-600); }
+  .scene :focus-visible { outline-color: var(--orange-300); }
+  @media (pointer: coarse) { .btn { min-height: 44px; } }
+
+  @media (max-width: 767px) {
+    .scene { --stage: 400px; --over: 0px; padding-top: var(--stage); background: var(--ink-900); border-radius: 6px; }
+    .bg { bottom: auto; height: var(--stage); border-radius: 6px 6px 0 0; }
+    .bg::after { background: linear-gradient(180deg, rgba(27, 26, 23, 0.3) 40%, var(--ink-900) 100%); }
+    canvas { height: calc(var(--stage) + 28px); }
+    .copy { width: auto; min-height: 0; padding: 34px 20px 24px; }
+  }
+</style>
+
+<script>
+  import type { AgvModel, PartId } from '../scripts/agvModel';
+
+  const init = async (root: HTMLElement) => {
+    const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Background footage: plays only on screen, and not for reduced motion.
+    const video = $<HTMLVideoElement>('[data-agv-video]');
+    const play = $<HTMLButtonElement>('[data-agv-play]');
+    let wanted = !still;
+    play.hidden = false;
+    const sync = () => { play.textContent = video.paused ? 'Play video' : 'Pause video'; };
+    video.addEventListener('play', sync);
+    video.addEventListener('pause', sync);
+    play.addEventListener('click', () => {
+      wanted = video.paused;
+      if (wanted) void video.play().catch(() => {}); else video.pause();
+    });
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && wanted) void video.play().catch(() => {});
+      else video.pause();
+    }).observe(video);
+
+    const canvas = $<HTMLCanvasElement>('[data-agv-canvas]');
+    let model: AgvModel;
+    try {
+      const { createAgvModel } = await import('../scripts/agvModel');
+      model = createAgvModel(canvas, { still });
+    } catch {
+      canvas.hidden = true; // no WebGL: the footage and text still work
+      return;
+    }
+    canvas.tabIndex = 0;
+    $('[data-agv-controls]').hidden = false;
+
+    const fact = $('[data-agv-fact]');
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-agv-part]')];
+    let current: string | null = null;
+    const pick = (id: string | null) => {
+      current = id;
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.agvPart === id)));
+      fact.textContent = buttons.find((b) => b.dataset.agvPart === id)?.dataset.fact ?? root.dataset.hint!;
+      model.focus(id as PartId | null);
+    };
+    buttons.forEach((b) => b.addEventListener('click', () => pick(current === b.dataset.agvPart ? null : b.dataset.agvPart!)));
+
+    const drive = $<HTMLButtonElement>('[data-agv-drive]');
+    drive.hidden = still;
+    drive.addEventListener('click', () => { pick(null); model.driveIn(); });
+
+    let from: { x: number; y: number } | null = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      from = { x: e.clientX, y: e.clientY };
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!from) return;
+      model.rotate((from.x - e.clientX) * 0.01, (e.clientY - from.y) * 0.006);
+      from = { x: e.clientX, y: e.clientY };
+    });
+    for (const t of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(t, () => { from = null; });
+    canvas.addEventListener('keydown', (e) => {
+      const d = ({ ArrowLeft: [-0.2, 0], ArrowRight: [0.2, 0], ArrowUp: [0, 0.12], ArrowDown: [0, -0.12] } as Record<string, number[]>)[e.key];
+      if (!d) return;
+      e.preventDefault();
+      model.rotate(d[0], d[1]);
+    });
+  };
+
+  // Fetch the footage and 3D code only when the scene is close to the screen.
+  document.querySelectorAll<HTMLElement>('[data-agv]').forEach((root) => {
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      void init(root);
+    }, { rootMargin: '300px' });
+    io.observe(root);
+  });
+</script>

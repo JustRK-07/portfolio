@@ -1,293 +1,335 @@
-// Interactive 3D model of the Bekaert AGV, simplified from the workshop footage.
-// Loaded on demand by AgvModel.astro. Units are decimetres; the rover faces +z.
+// 3D model of the Bekaert AGV, built from the workshop footage. Only the rover
+// is drawn, on a transparent canvas, so it can sit on top of the page.
+// Loaded on demand by AgvScene.astro. Units are decimetres; it faces +z.
 import {
-  BoxGeometry, BufferAttribute, CanvasTexture, CapsuleGeometry, CircleGeometry, Color, ConeGeometry,
-  CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry, Group, HemisphereLight,
-  MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFSoftShadowMap, PerspectiveCamera,
-  RepeatWrapping, Scene, Shape, SRGBColorSpace, TubeGeometry, CatmullRomCurve3, Vector3, WebGLRenderer,
+  BoxGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, Color, CylinderGeometry,
+  DirectionalLight, ExtrudeGeometry, Group, MathUtils, Mesh, MeshBasicMaterial,
+  MeshStandardMaterial, Path, PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator,
+  Scene, ShadowMaterial, Shape, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping,
 } from 'three';
-import type { BufferGeometry, Material } from 'three';
+import type { BufferGeometry, Material, MeshStandardMaterialParameters } from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 export type PartId = 'camera' | 'battery' | 'control' | 'drive';
 
 export interface AgvModel {
   focus(part: PartId | null): void;
-  setPlaying(on: boolean): void;
+  driveIn(): void;
   rotate(dYaw: number, dPitch: number): void;
 }
 
-const FLOOR = 18; // floor diameter, and one full wave of the tape
-const WAVE = 0.9; // how far the tape swings to each side
 const WHEEL_R = 0.76; // 152 mm wheels
-const SPEED = 2.4;
+const DECK = 1.42; // height of the deck
+const START = -26; // where the drive-in begins, out of view
+const DRIVE_MS = 3200;
 
-interface View { yaw: number; pitch: number; dist: number; target: Vector3 }
-const HOME: View = { yaw: 0.72, pitch: 0.42, dist: 20.5, target: new Vector3(0, 2.75, 0.2) };
+interface View { yaw: number; pitch: number; dist: number; y: number }
+const HOME: View = { yaw: 0.78, pitch: 0.3, dist: 21, y: 3.3 };
 const VIEWS: Record<PartId, View> = {
-  camera: { yaw: 0.95, pitch: 0.2, dist: 13, target: new Vector3(0, 5.3, 1.6) },
-  battery: { yaw: 0.9, pitch: 0.5, dist: 11.5, target: new Vector3(0, 2.1, 0.7) },
-  control: { yaw: 2.35, pitch: 0.75, dist: 11.5, target: new Vector3(0, 1.9, -1.4) },
-  drive: { yaw: 1.15, pitch: 0.16, dist: 12, target: new Vector3(1.4, 1, 1.2) },
+  camera: { yaw: 0.45, pitch: 0.12, dist: 16.5, y: 4.4 },
+  battery: { yaw: 0.6, pitch: 0.62, dist: 16.5, y: 3.1 },
+  control: { yaw: 2.55, pitch: 0.7, dist: 16.5, y: 3.1 },
+  drive: { yaw: 1.25, pitch: 0.14, dist: 16.5, y: 3.3 },
 };
 
-const pathX = (z: number) => WAVE * Math.sin((2 * Math.PI * z) / FLOOR);
-const pathSlope = (z: number) => ((2 * Math.PI * WAVE) / FLOOR) * Math.cos((2 * Math.PI * z) / FLOOR);
-
-function floorTexture() {
-  const S = 1024;
+function canvasTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas');
-  c.width = c.height = S;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#d9d2c4';
-  g.fillRect(0, 0, S, S);
-  g.strokeStyle = '#bdb4a3';
-  g.lineWidth = 3;
-  const tile = S / 4;
-  for (let i = 0; i <= 4; i++) {
-    g.beginPath();
-    g.moveTo(i * tile, 0); g.lineTo(i * tile, S);
-    g.moveTo(0, i * tile); g.lineTo(S, i * tile);
-    g.stroke();
-  }
-  g.strokeStyle = '#f2c62e';
-  g.lineWidth = (0.62 / FLOOR) * S;
-  g.beginPath();
-  for (let y = -20; y <= S + 20; y += 8) {
-    const x = S / 2 + (pathX((y / S) * FLOOR) / FLOOR) * S;
-    if (y === -20) g.moveTo(x, y); else g.lineTo(x, y);
-  }
-  g.stroke();
+  c.width = w; c.height = h;
+  draw(c.getContext('2d')!);
   const t = new CanvasTexture(c);
-  t.flipY = false;
-  t.wrapS = t.wrapT = RepeatWrapping;
   t.colorSpace = SRGBColorSpace;
   t.anisotropy = 8;
   return t;
 }
 
-function labelTexture() {
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 160;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#23262b'; g.fillRect(0, 0, 256, 160);
-  g.fillStyle = '#e8e4da'; g.font = '700 54px sans-serif'; g.fillText('30 Ah', 24, 78);
-  g.fillStyle = '#ff6b3d'; g.font = '600 28px sans-serif'; g.fillText('LiFePO4 12.8 V', 24, 122);
-  const t = new CanvasTexture(c);
-  t.colorSpace = SRGBColorSpace;
-  return t;
-}
+const labelTexture = () => canvasTexture(512, 360, (g) => {
+  g.fillStyle = '#17191d'; g.fillRect(0, 0, 512, 360);
+  g.fillStyle = '#e6502c'; g.font = '700 44px sans-serif'; g.fillText('LiFePO4', 32, 72);
+  g.fillStyle = '#f1efe9'; g.font = '800 116px sans-serif'; g.fillText('30 Ah', 28, 200);
+  g.font = '500 40px sans-serif'; g.fillText('12.8 V battery', 32, 266);
+  g.fillStyle = '#8b8f97'; g.fillRect(32, 300, 448, 4);
+});
 
-/** Side plate of the wheel: a disc whose rim is cut into swept teeth. */
+const blobTexture = () => canvasTexture(256, 256, (g) => {
+  const r = g.createRadialGradient(128, 128, 10, 128, 128, 128);
+  r.addColorStop(0, 'rgba(0,0,0,.62)'); r.addColorStop(0.55, 'rgba(0,0,0,.34)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+});
+
+/** Side plate of the wheel: swept teeth around the rim and bolt holes inside. */
 function wheelPlate() {
   const s = new Shape();
-  const n = 12;
+  const n = 12, w = (Math.PI * 2) / n;
+  const p = (r: number, a: number): [number, number] => [Math.cos(a) * r, Math.sin(a) * r];
+  s.moveTo(...p(0.7, 0));
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const w = (Math.PI * 2) / n;
-    const p = (r: number, t: number): [number, number] => [Math.cos(a + w * t) * r, Math.sin(a + w * t) * r];
-    if (i === 0) s.moveTo(...p(0.7, 0));
-    s.lineTo(...p(0.7, 0.32));
-    s.lineTo(...p(0.5, 0.62));
-    s.lineTo(...p(0.52, 0.8));
-    s.lineTo(...p(0.7, 1));
+    const a = i * w;
+    s.lineTo(...p(0.71, a + w * 0.34));
+    s.quadraticCurveTo(...p(0.6, a + w * 0.5), ...p(0.5, a + w * 0.6));
+    s.quadraticCurveTo(...p(0.5, a + w * 0.78), ...p(0.7, a + w));
   }
-  return new ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false });
+  for (let i = 0; i < 6; i++) {
+    const h = new Path();
+    const [x, y] = p(0.36, (i / 6) * Math.PI * 2);
+    h.absarc(x, y, 0.035, 0, Math.PI * 2);
+    s.holes.push(h);
+  }
+  return new ExtrudeGeometry(s, { depth: 0.045, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 1, curveSegments: 6 });
 }
 
-export function createAgvModel(canvas: HTMLCanvasElement, opts: { playing: boolean }): AgvModel {
-  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
+/** A tray wall with the long ventilation slot cut through it. */
+function slottedWall(len: number, height: number) {
+  const s = new Shape();
+  s.moveTo(-len / 2, 0); s.lineTo(len / 2, 0); s.lineTo(len / 2, height); s.lineTo(-len / 2, height);
+  const h = new Path();
+  h.moveTo(-len * 0.36, height * 0.42); h.lineTo(len * 0.36, height * 0.42);
+  h.lineTo(len * 0.36, height * 0.62); h.lineTo(-len * 0.36, height * 0.62);
+  s.holes.push(h);
+  const g = new ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: false });
+  g.translate(0, 0, -0.035);
+  return g;
+}
 
-  const scene = new Scene();
-  const cam = new PerspectiveCamera(30, 1, 0.5, 80);
-  scene.add(new HemisphereLight('#fffaf0', '#c9bfad', 1.75));
-  const sun = new DirectionalLight('#fff8ec', 1.95);
-  sun.position.set(6, 13, 7);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 8, bottom: -7, near: 1, far: 32 });
-  sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.03;
-  scene.add(sun);
-
-  // Floor: the texture scrolls under the rover, so the tape never runs out.
-  const floorGeo = new CircleGeometry(FLOOR / 2, 72);
-  floorGeo.rotateX(-Math.PI / 2);
-  const pos = floorGeo.getAttribute('position');
-  const uv = new Float32Array(pos.count * 2);
-  for (let i = 0; i < pos.count; i++) {
-    uv[i * 2] = pos.getX(i) / FLOOR + 0.5;
-    uv[i * 2 + 1] = pos.getZ(i) / FLOOR;
-  }
-  floorGeo.setAttribute('uv', new BufferAttribute(uv, 2));
-  const floorMap = floorTexture();
-  const floor = new Mesh(floorGeo, new MeshStandardMaterial({ map: floorMap, roughness: 0.9 }));
-  floor.receiveShadow = true;
-  scene.add(floor);
-
+function buildRover() {
+  const rover = new Group();
   // Every part owns its materials, so one part can light up on its own.
   const parts: Record<PartId, MeshStandardMaterial[]> = { camera: [], battery: [], control: [], drive: [] };
-  const mat = (color: string, part?: PartId, o: { metalness?: number; roughness?: number } = {}) => {
-    const m = new MeshStandardMaterial({ color, roughness: 0.6, ...o });
+  const mat = (color: string, part?: PartId, o: MeshStandardMaterialParameters = {}) => {
+    const m = new MeshStandardMaterial({ color, roughness: 0.55, ...o });
     if (part) parts[part].push(m);
     return m;
   };
-  const rover = new Group();
-  scene.add(rover);
-  const add = (geo: BufferGeometry, m: Material | Material[], x: number, y: number, z: number, parent: Group = rover) => {
+  const metal = { metalness: 0.9, roughness: 0.32 };
+  const add = (geo: BufferGeometry, m: Material | Material[], x = 0, y = 0, z = 0, parent: Group = rover) => {
     const mesh = new Mesh(geo, m);
     mesh.position.set(x, y, z);
     mesh.castShadow = mesh.receiveShadow = true;
     parent.add(mesh);
     return mesh;
   };
+  const box = (w: number, h: number, d: number, r = 0.03) => new RoundedBoxGeometry(w, h, d, 3, r);
+  const cable = (pts: number[][], m: Material, r = 0.035, parent = rover) =>
+    add(new TubeGeometry(new CatmullRomCurve3(pts.map(([x, y, z]) => new Vector3(x, y, z))), 40, r, 8), m, 0, 0, 0, parent);
 
-  // Chassis
-  const alu = mat('#b9bdc0', undefined, { metalness: 0.15, roughness: 0.4 });
-  const deckY = 1.42;
-  for (const x of [-1.85, 1.85]) add(new BoxGeometry(0.28, 0.34, 5.6), alu, x, 1.17, 0);
-  for (const z of [-2.65, 0, 2.65]) add(new BoxGeometry(3.6, 0.3, 0.28), alu, 0, 1.17, z);
-  add(new BoxGeometry(4.1, 0.12, 5.8), mat('#f4f1ea', undefined, { roughness: 0.75 }), 0, deckY, 0);
+  // --- Chassis: aluminium channel, white deck, cross-head bolts
+  const alu = mat('#c3c7ca', undefined, metal);
+  for (const x of [-1.95, 1.95]) add(box(0.2, 0.42, 5.7), alu, x, 1.14, 0);
+  for (const z of [-2.75, 2.75]) add(box(4.1, 0.42, 0.2), alu, 0, 1.14, z);
+  for (const z of [-0.9, 0.9]) add(box(3.8, 0.2, 0.24), alu, 0, 1.12, z);
+  add(box(4.05, 0.1, 5.85, 0.04), mat('#f3f1ec', undefined, { roughness: 0.7 }), 0, DECK, 0);
+  const bolt = mat('#8b8f93', undefined, metal);
+  for (const x of [-1.85, 1.85]) for (const z of [-2.7, -0.9, 0.9, 2.7]) {
+    add(new CylinderGeometry(0.07, 0.07, 0.05, 6), bolt, x, DECK + 0.07, z);
+    add(new CylinderGeometry(0.03, 0.03, 0.16, 8), bolt, x, DECK + 0.13, z);
+  }
 
-  // Wheels and motors
-  const silver = mat('#c9ccce', 'drive', { metalness: 0.15, roughness: 0.35 });
-  const green = mat('#2f6b4f', 'drive', { roughness: 0.7 });
-  const dark = mat('#4a4d50', 'drive', { metalness: 0.15, roughness: 0.5 });
+  // --- Wheels, axles, motors
+  const silver = mat('#d3d6d8', 'drive', { metalness: 0.85, roughness: 0.36 });
+  const green = mat('#1f5a45', 'drive', { roughness: 0.8 });
+  const dark = mat('#3c3f43', 'drive', { metalness: 0.7, roughness: 0.42 });
+  const steel = mat('#aeb3b7', 'drive', metal);
   const plate = wheelPlate();
-  const roller = new CapsuleGeometry(0.13, 0.42, 4, 10);
+  const roller = new CapsuleGeometry(0.115, 0.4, 5, 12);
   const wheels: Group[] = [];
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const w = new Group();
-    w.position.set(sx * 2.62, WHEEL_R, sz * 2.05);
-    for (const side of [-0.28, 0.23]) {
-      const p = add(plate, silver, side, 0, 0, w);
-      p.rotation.y = Math.PI / 2;
+    w.position.set(sx * 2.72, WHEEL_R, sz * 2.15);
+    for (const side of [-0.27, 0.22]) add(plate, silver, side, 0, 0, w).rotation.y = Math.PI / 2;
+    add(new CylinderGeometry(0.5, 0.5, 0.42, 28), dark, 0, 0, 0, w).rotation.z = Math.PI / 2;
+    add(new CylinderGeometry(0.17, 0.2, 0.68, 24), steel, 0, 0, 0, w).rotation.z = Math.PI / 2;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.52;
+      add(new CylinderGeometry(0.035, 0.035, 0.62, 8), steel, 0, Math.sin(a) * 0.29, Math.cos(a) * 0.29, w).rotation.z = Math.PI / 2;
     }
-    const hub = add(new CylinderGeometry(0.2, 0.2, 0.72, 20), dark, 0, 0, 0, w);
-    hub.rotation.z = Math.PI / 2;
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 14; i++) {
       const arm = new Group();
-      arm.rotation.x = (i / 12) * Math.PI * 2;
-      const r = add(roller, green, 0, WHEEL_R - 0.13, 0, arm);
-      r.rotation.set(0, (sx * sz * Math.PI) / 5, Math.PI / 2, 'YXZ');
+      arm.rotation.x = (i / 14) * Math.PI * 2;
+      add(roller, green, 0, WHEEL_R - 0.115, 0, arm).rotation.set(0, sx * sz * 0.5, Math.PI / 2, 'YXZ');
       w.add(arm);
     }
     rover.add(w);
     wheels.push(w);
-    const motor = add(new CylinderGeometry(0.29, 0.29, 1.2, 22), dark, sx * 1.55, WHEEL_R, sz * 2.05);
-    motor.rotation.z = Math.PI / 2;
+    add(new CylinderGeometry(0.1, 0.1, 0.9, 16), steel, sx * 2.2, WHEEL_R, sz * 2.15).rotation.z = Math.PI / 2;
+    add(new CylinderGeometry(0.29, 0.29, 0.5, 28), steel, sx * 1.6, WHEEL_R, sz * 2.15).rotation.z = Math.PI / 2;
+    add(new CylinderGeometry(0.33, 0.33, 0.85, 28), dark, sx * 0.95, WHEEL_R, sz * 2.15).rotation.z = Math.PI / 2;
+    add(box(0.12, 0.62, 0.72), alu, sx * 1.88, 0.92, sz * 2.15);
   }
 
-  // Batteries
-  const orange = mat('#e8502a', 'battery', { roughness: 0.5 });
-  const label = new MeshStandardMaterial({ map: labelTexture(), roughness: 0.6 });
-  parts.battery.push(label);
-  for (const x of [-0.82, 0.82]) {
-    add(new BoxGeometry(1.35, 1.35, 1.0), [orange, orange, orange, orange, label, label], x, deckY + 0.74, 0.75);
-    add(new BoxGeometry(0.16, 0.14, 0.16), mat('#23262b', 'battery'), x - 0.3, deckY + 1.48, 0.75);
-    add(new BoxGeometry(0.16, 0.14, 0.16), mat('#b3261e', 'battery'), x + 0.3, deckY + 1.48, 0.75);
-  }
+  // --- Batteries: one along the deck, one across it
+  const orange = mat('#e2461f', 'battery', { roughness: 0.42 });
+  const label = mat('#ffffff', 'battery', { map: labelTexture(), roughness: 0.5 });
+  const yellow = mat('#f0b81e', 'battery');
+  const wireR = mat('#c0241b', 'battery', { roughness: 0.45 });
+  const wireK = mat('#1c1c1e', 'battery', { roughness: 0.45 });
+  const battery = (x: number, z: number, turn: number) => {
+    const b = new Group();
+    b.position.set(x, DECK + 0.05, z);
+    b.rotation.y = turn;
+    add(box(1.9, 1.42, 0.92, 0.06), orange, 0, 0.71, 0, b);
+    for (const f of [1, -1]) {
+      const l = add(new PlaneGeometry(1.5, 1.06), label, 0, 0.72, f * 0.463, b);
+      l.rotation.y = f > 0 ? 0 : Math.PI;
+      l.castShadow = false;
+    }
+    cable([[-0.5, 1.42, 0], [-0.42, 1.62, 0.1], [0.1, 1.66, 0.3], [0.42, 1.3, 0.56], [0.45, 0.95, 0.56]], wireR, 0.04, b);
+    cable([[-0.3, 1.42, 0], [-0.2, 1.56, 0.12], [0.2, 1.6, 0.32], [0.5, 1.28, 0.56], [0.52, 0.95, 0.56]], wireK, 0.04, b);
+    add(box(0.24, 0.26, 0.13, 0.02), yellow, 0.485, 0.84, 0.56, b);
+    rover.add(b);
+  };
+  battery(-1.0, 0.72, -Math.PI / 2);
+  battery(0.72, 0.42, 0);
 
-  // Control tray
-  const tray = mat('#fbfaf6', 'control');
-  const trayZ = -1.35;
-  add(new BoxGeometry(2.9, 0.08, 2.1), tray, 0, deckY + 0.1, trayZ);
-  for (const x of [-1.45, 1.45]) add(new BoxGeometry(0.08, 0.62, 2.18), tray, x, deckY + 0.37, trayZ);
-  for (const z of [-1.05, 1.05]) add(new BoxGeometry(2.9, 0.62, 0.08), tray, 0, deckY + 0.37, trayZ + z);
-  const pcb = mat('#1f6f5c', 'control');
-  const chip = mat('#23262b', 'control');
-  add(new BoxGeometry(1.0, 0.06, 0.75), pcb, -0.75, deckY + 0.22, trayZ - 0.45);
-  add(new BoxGeometry(0.45, 0.16, 0.45), chip, -0.75, deckY + 0.32, trayZ - 0.45);
-  const led = new MeshBasicMaterial({ color: '#7b6cff' });
+  // --- Control tray: controller plus one driver per motor
+  const tray = mat('#f8f7f3', 'control', { roughness: 0.62 });
+  const T = -1.65, H = 0.78;
+  add(box(2.9, 0.07, 1.95, 0.02), tray, 0, DECK + 0.09, T);
+  for (const z of [-0.95, 0.95]) add(slottedWall(2.9, H), tray, 0, DECK + 0.05, T + z);
+  for (const x of [-1.42, 1.42]) add(slottedWall(1.9, H), tray, x, DECK + 0.05, T).rotation.y = Math.PI / 2;
+  const chip = mat('#1d1f23', 'control', { roughness: 0.4 });
+  const y0 = DECK + 0.2;
+  add(box(1.0, 0.05, 0.72, 0.015), mat('#0f6d5a', 'control', { roughness: 0.4 }), -0.78, y0, T - 0.42);
+  add(box(0.34, 0.09, 0.34, 0.01), chip, -0.78, y0 + 0.07, T - 0.42);
+  for (const z of [-0.72, -0.12]) add(new BoxGeometry(0.86, 0.13, 0.07), chip, -0.78, y0 + 0.08, T + z);
+  add(box(0.26, 0.2, 0.22, 0.01), mat('#c9ccce', 'control', metal), -1.2, y0 + 0.12, T - 0.42);
+  const ledBlue = new MeshBasicMaterial({ color: '#8f7bff' });
+  const drv = mat('#24398c', 'control', { roughness: 0.4 });
+  const fin = mat('#54585e', 'control', metal);
   for (let i = 0; i < 4; i++) {
-    const x = 0.15 + (i % 2) * 0.72, z = trayZ - 0.45 + Math.floor(i / 2) * 0.85;
-    add(new BoxGeometry(0.56, 0.06, 0.62), mat('#2b3f8f', 'control'), x, deckY + 0.22, z);
-    add(new BoxGeometry(0.24, 0.2, 0.3), chip, x, deckY + 0.33, z);
-    add(new BoxGeometry(0.08, 0.05, 0.08), led, x + 0.2, deckY + 0.27, z + 0.22);
+    const x = 0.15 + (i % 2) * 0.72, z = T - 0.45 + Math.floor(i / 2) * 0.88;
+    add(box(0.58, 0.05, 0.68, 0.015), drv, x, y0, z);
+    for (let f = 0; f < 5; f++) add(new BoxGeometry(0.03, 0.2, 0.34), fin, x - 0.14 + f * 0.07, y0 + 0.12, z - 0.08);
+    add(new CylinderGeometry(0.055, 0.055, 0.2, 14), chip, x + 0.19, y0 + 0.12, z + 0.2);
+    add(new BoxGeometry(0.06, 0.04, 0.06), ledBlue, x - 0.18, y0 + 0.05, z + 0.24);
   }
+  const loomR = mat('#b5261d', 'control', { roughness: 0.45 }), loomW = mat('#e9e6df', 'control', { roughness: 0.5 });
+  for (let i = 0; i < 7; i++) {
+    const a = -1.1 + i * 0.3;
+    cable([[a, y0 + 0.08, T + 0.5], [a + 0.12, y0 + 0.55 + (i % 3) * 0.12, T + 0.15], [a + 0.42, y0 + 0.5, T - 0.2], [a + 0.55, y0 + 0.12, T - 0.5]], i % 3 ? loomR : loomW, 0.022);
+  }
+  cable([[0.4, y0 + 0.2, T + 0.6], [0.5, y0 + 1.0, T + 1.05], [0.3, DECK + 1.85, 0.0], [0.25, DECK + 1.5, 0.35]], loomR);
+  cable([[-0.6, y0 + 0.2, T + 0.6], [-0.8, y0 + 1.05, T + 1.0], [-0.95, DECK + 1.9, 0.0], [-1.0, DECK + 1.5, 0.3]], wireK);
 
-  // Cables from the tray to the batteries
-  const red = mat('#c22f22'), black = mat('#2a2a2a');
-  [[-0.52, red], [-1.12, black], [1.12, red], [0.52, black]].forEach(([x, m]) => {
-    const px = x as number;
-    const curve = new CatmullRomCurve3([
-      new Vector3(px, deckY + 1.5, 0.75), new Vector3(px, deckY + 1.95, 0.25),
-      new Vector3(px * 0.8, deckY + 1.2, -0.35), new Vector3(px * 0.6, deckY + 0.3, -0.95),
-    ]);
-    add(new TubeGeometry(curve, 24, 0.05, 7), m as Material, 0, 0, 0);
-  });
+  // --- Mast: slotted aluminium extrusion with the hooded camera on top
+  const M = 2.5, top = 6.9;
+  const rail = mat('#c6cacd', 'camera', metal);
+  const blk = mat('#1e1f22', 'camera', { roughness: 0.5 });
+  const groove = mat('#5c6064', 'camera', metal);
+  const len = top - DECK;
+  add(box(0.3, len, 0.3, 0.02), rail, 0, DECK + len / 2, M);
+  for (const [x, z] of [[0.146, 0], [-0.146, 0], [0, 0.146], [0, -0.146]])
+    add(new BoxGeometry(x ? 0.012 : 0.07, len, z ? 0.012 : 0.07), groove, x * 1.01, DECK + len / 2, M + z * 1.01);
+  for (const x of [-0.27, 0.27]) add(box(0.24, 0.3, 0.3, 0.02), blk, x, DECK + 0.2, M);
 
-  // Mast and downward-looking camera
-  const mastZ = 2.3, mastTop = 7.2;
-  const rail = mat('#c4c7c9', 'camera', { metalness: 0.15, roughness: 0.38 });
-  const blackM = mat('#26272a', 'camera', { roughness: 0.55 });
-  add(new BoxGeometry(0.3, mastTop - deckY, 0.3), rail, 0, (mastTop + deckY) / 2, mastZ);
-  for (const x of [-0.16, 0.16]) add(new BoxGeometry(0.02, mastTop - deckY, 0.08), blackM, x, (mastTop + deckY) / 2, mastZ);
-  add(new BoxGeometry(0.62, 0.22, 0.62), blackM, 0, deckY + 0.16, mastZ);
   const head = new Group();
-  head.position.set(0, mastTop + 0.1, mastZ + 0.35);
-  head.rotation.x = Math.PI / 4; // looks 45 degrees down, as on the rover
+  head.position.set(0, top, M + 0.12);
   rover.add(head);
-  add(new BoxGeometry(0.95, 0.95, 0.8), blackM, 0, 0, 0, head);
-  const lens = add(new CylinderGeometry(0.27, 0.3, 0.26, 24), mat('#3b3e44', 'camera', { metalness: 0.15 }), 0, 0, 0.5, head);
-  lens.rotation.x = Math.PI / 2;
-  const glass = add(new CylinderGeometry(0.17, 0.17, 0.03, 24), mat('#4b86b8', 'camera', { roughness: 0.15 }), 0, 0, 0.64, head);
-  glass.rotation.x = Math.PI / 2;
-  add(new BoxGeometry(0.22, 0.12, 0.05), new MeshBasicMaterial({ color: '#ff9a2e' }), 0, -0.55, 0.3, head);
+  // Hood: a tall square housing, open at the top
+  const hood = new Shape();
+  hood.moveTo(-0.52, -0.52); hood.lineTo(0.52, -0.52); hood.lineTo(0.52, 0.52); hood.lineTo(-0.52, 0.52);
+  const bore = new Path();
+  bore.absarc(0, 0, 0.41, 0, Math.PI * 2);
+  hood.holes.push(bore);
+  add(new ExtrudeGeometry(hood, { depth: 1.55, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2, curveSegments: 28 }), blk, 0, 0.1, 0, head).rotation.x = -Math.PI / 2;
+  add(new CylinderGeometry(0.4, 0.4, 0.06, 28), blk, 0, 0.16, 0, head);
+  const eye = new Group(); // the camera itself looks 45 degrees down
+  eye.position.set(0, 0.08, 0.5);
+  eye.rotation.x = Math.PI / 4;
+  head.add(eye);
+  add(box(0.56, 0.5, 0.24), blk, 0, 0, 0, eye);
+  add(new CylinderGeometry(0.17, 0.19, 0.2, 28), groove, 0, 0, 0.2, eye).rotation.x = Math.PI / 2;
+  add(new TorusGeometry(0.15, 0.025, 10, 28), rail, 0, 0, 0.3, eye);
+  add(new CylinderGeometry(0.13, 0.13, 0.02, 28), mat('#16324a', 'camera', { roughness: 0.05, metalness: 0.6 }), 0, 0, 0.3, eye).rotation.x = Math.PI / 2;
+  add(box(0.2, 0.34, 0.02, 0.005), mat('#f08a1d', 'camera', { roughness: 0.4 }), 0, -0.3, 0.3, head);
+  cable([[-0.3, 0.1, -0.2], [-0.5, -0.7, -0.15], [-0.42, -1.9, -0.1], [-0.4, -2.7, -0.1]], blk, 0.035, head);
+  add(box(0.3, 0.5, 0.14), blk, -0.4, -2.9, -0.1, head);
+  cable([[-0.4, top - 3.1, M], [-0.62, 3.1, M - 0.1], [-0.95, DECK + 0.4, M - 0.1], [-1.5, DECK + 0.1, 1.9], [-1.65, DECK + 0.1, 0], [-1.2, DECK + 0.3, T + 1.1]], loomW, 0.03);
 
-  // What the camera sees
-  const beamLen = 8.6;
-  const beamGeo = new ConeGeometry(1.7, beamLen, 4, 1, true);
-  beamGeo.rotateY(Math.PI / 4);
-  beamGeo.translate(0, -beamLen / 2, 0);
-  const beamMat = new MeshBasicMaterial({ color: '#f2a72e', transparent: true, opacity: 0.1, side: DoubleSide, depthWrite: false });
-  const beam = new Mesh(beamGeo, beamMat);
-  beam.rotation.x = -Math.PI / 2;
-  beam.position.z = 0.6;
-  head.add(beam);
+  return { rover, wheels, parts };
+}
 
-  // --- State ---------------------------------------------------------------
-  let playing = opts.playing;
+export function createAgvModel(canvas: HTMLCanvasElement, opts: { still: boolean }): AgvModel {
+  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+
+  const scene = new Scene();
+  const pmrem = new PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.75;
+  pmrem.dispose();
+  const key = new DirectionalLight('#fff4e4', 2.6);
+  key.position.set(5, 12, 9);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  Object.assign(key.shadow.camera, { left: -6, right: 6, top: 7, bottom: -6, near: 1, far: 30 });
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.02;
+  key.shadow.radius = 4;
+  const rim = new DirectionalLight('#ffd9b8', 1.6);
+  rim.position.set(-8, 6, -7);
+  const cam = new PerspectiveCamera(30, 1, 1, 90);
+  scene.add(rim);
+
+  const { rover, wheels, parts } = buildRover();
+  // Lights and shadow travel with the rover, so it looks the same all the way in.
+  const rig = new Group();
+  rig.add(rover, key, key.target);
+  const blob = new Mesh(new PlaneGeometry(7.2, 7.4), new MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2;
+  blob.position.y = 0.01;
+  const cast = new Mesh(new PlaneGeometry(12, 12), new ShadowMaterial({ opacity: 0.28 }));
+  cast.rotation.x = -Math.PI / 2;
+  cast.position.y = 0.02;
+  cast.receiveShadow = true;
+  rig.add(blob, cast);
+  scene.add(rig);
+
   let visible = false;
-  let s = 2.2; // distance driven
   let frame = 0;
   let last = 0;
+  let driveT = opts.still ? 1 : 0;
+  let glowNow = 0;
   let active: PartId | null = null;
-  const now: View = { ...HOME, target: HOME.target.clone() };
-  let goal: View = { ...HOME, target: HOME.target.clone() };
+  const now: View = { ...HOME };
+  let goal: View = { ...HOME };
   const glow = new Color('#e55934');
+  for (const id of Object.keys(parts) as PartId[]) for (const m of parts[id]) { m.emissive = glow; m.emissiveIntensity = 0; }
 
-  const pose = () => {
-    const x = pathX(s);
-    rover.position.x = x;
-    rover.rotation.y = Math.atan(pathSlope(s));
-    floorMap.offset.y = (s / FLOOR) % 1;
-    for (const w of wheels) w.rotation.x = s / WHEEL_R;
+  const draw = () => {
+    const e = 1 - (1 - driveT) ** 3;
+    const z = START * (1 - e);
+    rig.position.z = z;
+    for (const w of wheels) w.rotation.x = z / WHEEL_R;
+    // The nose dips slightly as it brakes to a stop.
+    rover.rotation.x = driveT > 0.72 && driveT < 1 ? Math.sin(((driveT - 0.72) / 0.28) * Math.PI) * 0.012 : 0;
     const c = Math.cos(now.pitch) * now.dist;
-    cam.position.set(
-      now.target.x + Math.sin(now.yaw) * c,
-      now.target.y + Math.sin(now.pitch) * now.dist,
-      now.target.z + Math.cos(now.yaw) * c,
-    );
-    cam.lookAt(now.target);
+    cam.position.set(Math.sin(now.yaw) * c, now.y + Math.sin(now.pitch) * now.dist, Math.cos(now.yaw) * c);
+    cam.lookAt(0, now.y, 0);
+    renderer.render(scene, cam);
   };
 
   const tick = (t: number) => {
     frame = 0;
     const dt = Math.min((t - last) / 1000, 0.05);
     last = t;
-    if (playing) s += SPEED * dt;
+    if (driveT < 1) driveT = Math.min(1, driveT + (dt * 1000) / DRIVE_MS);
     const k = 1 - Math.exp(-6 * dt);
-    now.yaw = MathUtils.lerp(now.yaw, goal.yaw, k);
-    now.pitch = MathUtils.lerp(now.pitch, goal.pitch, k);
-    now.dist = MathUtils.lerp(now.dist, goal.dist, k);
-    now.target.lerp(goal.target, k);
-    pose();
-    renderer.render(scene, cam);
-    const moving = Math.abs(now.yaw - goal.yaw) + Math.abs(now.pitch - goal.pitch) + Math.abs(now.dist - goal.dist) > 0.002;
-    if (visible && (playing || moving)) frame = requestAnimationFrame(tick);
+    let rest = 0;
+    for (const key of ['yaw', 'pitch', 'dist', 'y'] as const) {
+      now[key] = MathUtils.lerp(now[key], goal[key], k);
+      rest += Math.abs(goal[key] - now[key]);
+    }
+    const g = active ? 0.16 : 0;
+    glowNow = MathUtils.lerp(glowNow, g, k);
+    rest += Math.abs(glowNow - g);
+    for (const id of Object.keys(parts) as PartId[]) for (const m of parts[id]) m.emissiveIntensity = id === active ? glowNow : 0;
+    draw();
+    if (visible && (driveT < 1 || rest > 0.002)) frame = requestAnimationFrame(tick);
   };
   const wake = () => {
     if (frame || !visible || document.hidden) return;
@@ -300,37 +342,44 @@ export function createAgvModel(canvas: HTMLCanvasElement, opts: { playing: boole
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     cam.aspect = w / h;
-    // Keep the whole rover in frame when the canvas is narrow.
-    cam.fov = w / h < 1 ? 30 / Math.max(w / h, 0.7) : 30;
+    // Wide scene: text on the left, rover on the right. Narrow scene: centred.
+    cam.fov = 30;
+    if (w >= 700) {
+      cam.fov = 30 * Math.max(1, (1.35 * h) / w); // step back on tablets
+      cam.setViewOffset(w, h, -w * 0.23, 0, w, h);
+    } else {
+      cam.clearViewOffset();
+      cam.fov = 30 / Math.min(1, (w / h) * 1.12);
+    }
     cam.updateProjectionMatrix();
-    pose();
-    renderer.render(scene, cam);
+    draw();
   };
   new ResizeObserver(resize).observe(canvas);
   new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
     if (visible) wake();
     else { cancelAnimationFrame(frame); frame = 0; }
-  }).observe(canvas);
+  }, { threshold: 0.3 }).observe(canvas);
   document.addEventListener('visibilitychange', wake);
   resize();
 
   return {
     focus(part) {
       active = part;
+      glowNow = 0;
       const v = part ? VIEWS[part] : HOME;
       // Take the short way round from wherever the visitor has spun it to.
-      const turns = Math.round((goal.yaw - v.yaw) / (Math.PI * 2)) * Math.PI * 2;
-      goal = { ...v, yaw: v.yaw + turns, target: v.target.clone() };
-      for (const id of Object.keys(parts) as PartId[])
-        for (const m of parts[id]) { m.emissive = glow; m.emissiveIntensity = id === active ? 0.13 : 0; }
-      beamMat.opacity = active === 'camera' ? 0.24 : 0.1;
+      goal = { ...v, yaw: v.yaw + Math.round((goal.yaw - v.yaw) / (Math.PI * 2)) * Math.PI * 2 };
       wake();
     },
-    setPlaying(on) { playing = on; wake(); },
+    driveIn() {
+      this.focus(null);
+      driveT = 0;
+      wake();
+    },
     rotate(dYaw, dPitch) {
       goal.yaw += dYaw;
-      goal.pitch = MathUtils.clamp(goal.pitch + dPitch, 0.08, 1.35);
+      goal.pitch = MathUtils.clamp(goal.pitch + dPitch, 0.04, 1.35);
       wake();
     },
   };

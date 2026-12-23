@@ -48,7 +48,7 @@ const projects = defineCollection({
         affiliation: z.string().optional(),
       })
       .optional(),
-    model: z.enum(['agv']).optional(), // 3D model shown on the featured card
+    model: z.enum(['agv']).optional(), // full-width 3D scene on the home page
     caseStudy: z.boolean().default(false),
     sortOrder: z.number().int().optional(),
     partner: z

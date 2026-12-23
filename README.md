@@ -83,7 +83,7 @@ thumbnail: "/images/projects/cover-NN-slug.webp"
 images:                          # Case-study page gallery
   - "/images/projects/screens/slug.webp"
 featured: true                   # Top-3 get featured cards (01 / 11)
-model: agv                       # Optional: 3D model beside the featured card (AgvModel.astro)
+model: agv                       # Optional: full-width 3D scene on the home page (AgvScene.astro)
 caseStudy: true                  # Renders a /projects/<slug>/ route
 metrics:                         # Hero metric footer on the card
   - { label: "agents", value: "7" }

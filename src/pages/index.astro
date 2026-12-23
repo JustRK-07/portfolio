@@ -8,6 +8,7 @@ import ProjectFilter, { type FilterCategory } from '../components/ProjectFilter.
 import PatentItem from '../components/PatentItem.astro';
 import Footer from '../components/Footer.astro';
 import GitHubIcon from '../components/GitHubIcon.astro';
+import AgvScene from '../components/AgvScene.astro';
 import FeaturedCaseCard from '../components/FeaturedCaseCard.astro';
 import Skills from '../components/Skills.astro';
 import WritingTeaser from '../components/WritingTeaser.astro';
@@ -50,6 +51,9 @@ const projects: Project[] = projectsRaw.map((p) => ({
 
 // Featured cases: the top three by sortOrder among featured projects.
 const featuredProjects = projects.filter((p) => p.featured).slice(0, 3);
+// A featured project with a 3D model gets the full-width scene above the cards.
+const sceneProject = featuredProjects.find((p) => p.model === 'agv');
+const featuredCards = featuredProjects.filter((p) => p !== sceneProject);
 // The grid keeps every project, featured cases included, so the full
 // catalogue stays browsable (and filterable) in one place.
 const gridProjects = projects;
@@ -224,6 +228,23 @@ const testimonials = [
 
       <hr class="rule my-20" />
 
+      {/* ---- 3D scene ---- */}
+      {sceneProject && (
+        <section id="featured-cases" class="scroll-mt-24 mb-16" aria-label="Featured project">
+          <AgvScene
+            index={featuredProjects.indexOf(sceneProject) + 1}
+            total={projects.length}
+            title={sceneProject.title}
+            slug={sceneProject.slug}
+            year={sceneProject.year}
+            category={sceneProject.category}
+            summary={sceneProject.summary}
+            metric={featuredMetric(sceneProject)}
+            partner={sceneProject.partner ? { name: sceneProject.partner.name, url: sceneProject.partner.url ?? '#' } : undefined}
+          />
+        </section>
+      )}
+
       {/* ---- Two-column section ---- */}
       <div class="grid lg:grid-cols-[1fr_320px] gap-12 xl:gap-16">
 
@@ -231,11 +252,11 @@ const testimonials = [
         <div class="min-w-0 space-y-24">
 
           {/* Featured cases */}
-          {featuredProjects.length > 0 && (
-            <section id="featured-cases" class="scroll-mt-24 space-y-8">
-              {featuredProjects.map((p, i) => (
+          {featuredCards.length > 0 && (
+            <section id={sceneProject ? undefined : 'featured-cases'} aria-label="More featured projects" class="scroll-mt-24 space-y-8">
+              {featuredCards.map((p) => (
                 <FeaturedCaseCard
-                  index={i + 1}
+                  index={featuredProjects.indexOf(p) + 1}
                   total={projects.length}
                   title={p.title}
                   slug={p.slug}
@@ -244,7 +265,6 @@ const testimonials = [
                   summary={p.summary}
                   metric={featuredMetric(p)}
                   thumbnail={p.thumbnail}
-                  model={p.model}
                   partner={p.partner ? { name: p.partner.name, url: p.partner.url ?? '#' } : undefined}
                 />
               ))}

@@ -1,6 +1,5 @@
 ---
 import CategoryPill from './CategoryPill.astro';
-import AgvModel from './AgvModel.astro';
 
 export interface Metric {
   label: string;
@@ -22,7 +21,6 @@ export interface Props {
   summary: string;
   metric: Metric;
   thumbnail: string;
-  model?: 'agv';
   partner?: Partner;
 }
 
@@ -36,7 +34,6 @@ const {
   summary,
   metric,
   thumbnail,
-  model,
   partner,
 } = Astro.props;
 
@@ -45,13 +42,8 @@ const totalPadded = String(total).padStart(2, '0');
 ---
 
 <div class="group">
-  <article class:list={['card overflow-hidden h-full relative', model ? 'grid md:grid-cols-2' : 'flex flex-col']}>
-    {model && (
-      <div class="relative z-10 min-w-0 md:order-2 md:border-l border-line">
-        <AgvModel />
-      </div>
-    )}
-    {!model && <div class="aspect-[16/10] bg-cream-200 overflow-hidden">
+  <article class="card overflow-hidden h-full relative flex flex-col">
+    <div class="aspect-[16/10] bg-cream-200 overflow-hidden">
       <img
         src={thumbnail}
         alt={`${title} cover illustration`}
@@ -59,7 +51,7 @@ const totalPadded = String(total).padStart(2, '0');
         loading="lazy"
         decoding="async"
       />
-    </div>}
+    </div>
     <div class="p-6 flex flex-col flex-1 min-w-0">
       <header class="flex items-center justify-between gap-3 mb-4">
         <span class="num text-sm text-accent-600">{idx} / {totalPadded}</span>
