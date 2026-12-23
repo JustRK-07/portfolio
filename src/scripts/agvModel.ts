@@ -18,6 +18,8 @@ export interface AgvModel {
   focus(part: PartId | null): void;
   driveIn(): void;
   rotate(dYaw: number, dPitch: number): void;
+  /** Lean the view towards the cursor; both values run from -0.5 to 0.5. */
+  look(x: number, y: number): void;
 }
 
 const WHEEL_R = 0.76; // 152 mm wheels
@@ -297,6 +299,8 @@ export function createAgvModel(canvas: HTMLCanvasElement, opts: { still: boolean
   let active: PartId | null = null;
   const now: View = { ...HOME };
   let goal: View = { ...HOME };
+  const lean = { x: 0, y: 0 };
+  const leanTo = { x: 0, y: 0 };
   const glow = new Color('#e55934');
   for (const id of Object.keys(parts) as PartId[]) for (const m of parts[id]) { m.emissive = glow; m.emissiveIntensity = 0; }
 
@@ -308,8 +312,10 @@ export function createAgvModel(canvas: HTMLCanvasElement, opts: { still: boolean
     for (const w of wheels) w.rotation.x = z / WHEEL_R;
     // The nose dips slightly as it brakes to a stop.
     rover.rotation.x = driveT > 0.72 && driveT < 1 ? Math.sin(((driveT - 0.72) / 0.28) * Math.PI) * 0.012 : 0;
-    const c = Math.cos(now.pitch) * now.dist;
-    cam.position.set(Math.sin(now.yaw) * c, now.y + Math.sin(now.pitch) * now.dist, Math.cos(now.yaw) * c);
+    const yaw = now.yaw - lean.x * 0.9;
+    const pitch = MathUtils.clamp(now.pitch + lean.y * 0.25, 0.04, 1.4);
+    const c = Math.cos(pitch) * now.dist;
+    cam.position.set(Math.sin(yaw) * c, now.y + Math.sin(pitch) * now.dist, Math.cos(yaw) * c);
     cam.lookAt(0, now.y, 0);
     renderer.render(scene, cam);
   };
@@ -324,6 +330,10 @@ export function createAgvModel(canvas: HTMLCanvasElement, opts: { still: boolean
     for (const key of ['yaw', 'pitch', 'dist', 'y'] as const) {
       now[key] = MathUtils.lerp(now[key], goal[key], k);
       rest += Math.abs(goal[key] - now[key]);
+    }
+    for (const a of ['x', 'y'] as const) {
+      lean[a] = MathUtils.lerp(lean[a], leanTo[a], k * 0.7);
+      rest += Math.abs(leanTo[a] - lean[a]);
     }
     const g = active ? 0.16 : 0;
     glowNow = MathUtils.lerp(glowNow, g, k);
@@ -376,6 +386,11 @@ export function createAgvModel(canvas: HTMLCanvasElement, opts: { still: boolean
     driveIn() {
       this.focus(null);
       driveT = 0;
+      wake();
+    },
+    look(x, y) {
+      leanTo.x = x;
+      leanTo.y = y;
       wake();
     },
     rotate(dYaw, dPitch) {

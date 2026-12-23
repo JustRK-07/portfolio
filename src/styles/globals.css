@@ -20,7 +20,7 @@
   --ink-300:   #9A8F7C;
 
   /* Accents */
-  --orange-600: #C8451F;   /* AA-safe for body text on cream */
+  --orange-600: #B93D19;   /* AA-safe for body text on cream */
   --orange-500: #E55934;   /* signature accent, fills only */
   --orange-300: #F0A287;   /* hover / soft tints */
   --sage-600:   #5E7A5E;
@@ -39,6 +39,26 @@
   --pad-x-mobile: 20px;
   --pad-x-tablet: 32px;
   --pad-x-desktop: 64px;
+}
+
+/* Dark theme: same roles, inverted. "cream" stays surface, "ink" stays text. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --cream-50:  #221F1A;
+  --cream-100: #181612;
+  --cream-200: #2B2721;
+  --cream-300: #3D372D;
+  --ink-900:   #F4EEE3;
+  --ink-700:   #CFC6B6;
+  --ink-500:   #A59B89;
+  --ink-300:   #7A7161;
+  --orange-600: #F4875F;
+  --orange-500: #E55934;
+  --orange-300: #F0A287;
+  --sky-700:    #9DB9D8;
+  --line:         rgba(244, 238, 227, 0.15);
+  --line-strong:  rgba(244, 238, 227, 0.32);
+  --paper-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.7);
 }
 
 @tailwind base;

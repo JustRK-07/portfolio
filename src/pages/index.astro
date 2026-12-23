@@ -1,441 +1,403 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import Hero from '../components/Hero.astro';
-import ExperienceItem from '../components/ExperienceItem.astro';
-import ProjectCard, { type Project } from '../components/ProjectCard.astro';
-import ProjectFilter, { type FilterCategory } from '../components/ProjectFilter.astro';
-import PatentItem from '../components/PatentItem.astro';
-import Footer from '../components/Footer.astro';
-import GitHubIcon from '../components/GitHubIcon.astro';
 import AgvScene from '../components/AgvScene.astro';
-import FeaturedCaseCard from '../components/FeaturedCaseCard.astro';
-import Skills from '../components/Skills.astro';
-import WritingTeaser from '../components/WritingTeaser.astro';
-import Testimonials from '../components/Testimonials.astro';
-import Education from '../components/Education.astro';
 
-// --- Collections -----------------------------------------------------------
-const projectsRaw = (await getCollection('projects')).sort(
-  (a, b) => (a.data.sortOrder ?? 999) - (b.data.sortOrder ?? 999)
-);
-const experienceRaw = (await getCollection('experience')).sort(
-  (a, b) => a.data.sortOrder - b.data.sortOrder
-);
+const bySort = (a: { data: { sortOrder?: number } }, b: { data: { sortOrder?: number } }) =>
+  (a.data.sortOrder ?? 999) - (b.data.sortOrder ?? 999);
+const projects = (await getCollection('projects')).sort(bySort);
+const experience = (await getCollection('experience')).sort(bySort);
+const achievements = (await getCollection('achievements')).sort(bySort);
 const patents = (await getCollection('patents')).sort(
-  (a, b) => (b.data.year - a.data.year) || ((a.data.sortOrder ?? 0) - (b.data.sortOrder ?? 0))
-);
-const achievements = (await getCollection('achievements')).sort(
-  (a, b) => (a.data.sortOrder ?? 0) - (b.data.sortOrder ?? 0)
+  (a, b) => Number(Boolean(b.data.links)) - Number(Boolean(a.data.links)) || bySort(a, b),
 );
 
-const projects: Project[] = projectsRaw.map((p) => ({
-  title: p.data.title,
-  slug: p.slug,
-  year: p.data.year,
-  category: p.data.category,
-  summary: p.data.summary,
-  stack: p.data.stack,
-  tech: p.data.tech,
-  githubUrl: p.data.githubUrl,
-  demoUrl: p.data.demoUrl,
-  thumbnail: p.data.thumbnail,
-  images: p.data.images,
-  status: p.data.status,
-  featured: p.data.featured,
-  model: p.data.model,
-  caseStudy: p.data.caseStudy,
-  metrics: p.data.metrics,
-  partner: p.data.partner,
-}));
+const scene = projects.find((p) => p.data.model === 'agv')!;
+const lead = projects.filter((p) => p !== scene).slice(0, 2);
+const rest = projects.filter((p) => p !== scene && !lead.includes(p));
+const split = (t: string) => t.split(' — ');
 
-// Featured cases: the top three by sortOrder among featured projects.
-const featuredProjects = projects.filter((p) => p.featured).slice(0, 3);
-// A featured project with a 3D model gets the full-width scene above the cards.
-const sceneProject = featuredProjects.find((p) => p.model === 'agv');
-const featuredCards = featuredProjects.filter((p) => p !== sceneProject);
-// The grid keeps every project, featured cases included, so the full
-// catalogue stays browsable (and filterable) in one place.
-const gridProjects = projects;
-const featuredMetric = (p: Project) =>
-  p.metrics?.[0] ?? { label: 'year', value: String(p.year) };
-
-const filterCategories: FilterCategory[] = [
-  'All',
-  'Multi-Agent',
-  'Edge-AI',
-  'RAG',
-  'Robotics',
-  'Fintech',
-  'Full-Stack',
-];
-
-// --- Hero copy -------------------------------------------------------------
-const typewriterLines = [
-  'multi-agent systems',
-  'edge AI that works outside the cloud',
-  'autonomous robotics',
-  'retrieval-augmented products',
-  'production WebRTC at sub-200ms',
-];
-
-const heroMetrics = [
-  { value: '9.29',       label: 'GPA · VIT Pune' },
-  { value: '~4 min',     label: 'credit-appraisal runtime' },
-  { value: '1619',       label: 'Codeforces Expert' },
-  { value: '5',          label: 'patents & publications' },
-];
-
-const sidebar = {
-  name: 'Rushabh Kalme',
-  firstName: 'Rushabh',
-  role: 'Software Engineer · Backend & Distributed Systems',
-  email: 'rushabkalme@gmail.com',
-  location: 'Pune, India',
-  githubHref: 'https://github.com/JustRK-07',
-  linkedinHref: 'https://www.linkedin.com/in/rushabh-kalme',
-  codeforcesHref: 'https://codeforces.com/profile/JustRK-07',
-  ieeeHref: 'https://ieeexplore.ieee.org/author/238879155409894',
+// One plain sentence per project; the full summary lives on the project page.
+const short: Record<string, string> = {
+  '01-adv-cad-validation': 'Checks a structural drawing against its mechanical counterpart and shows the arithmetic behind every clash it finds.',
+  '02-intellicredit': 'A nine-step credit appraisal that reads the filings, reconciles them and drafts the memo with its evidence attached.',
+  '03-os-devin-eval-harness': 'Measures how much each part of a coding agent really helps.',
+  '04-foretell-vista': 'Retail demand forecasts that say how sure they are.',
+  '05-rail-yard-slot-and-conflict-manager': 'Track bookings the database itself refuses to double-book.',
+  '06-aftermath-sre-agent': 'An on-call agent that remembers which fixes worked.',
+  '07-sar-ai-compliance': 'Compliance reports with evidence behind every sentence.',
+  '08-signhear': 'Spoken English to animated SignWriting, fully offline.',
+  '09-nhai-netra': 'Face-recognition attendance that works without a network.',
+  '11-innovelty-ai': 'Scores how new an invention is, claim by claim.',
 };
-
-// --- Right-column content (inline drafts) ---------------------------------
+const work: Record<string, { did: string; line: string }> = {
+  '01-genxa-solutions-swe-intern': { did: 'Software engineering intern', line: 'Sole engineer on a TypeScript WebRTC SDK. Median latency under 200 ms, and client integration cut from 4–5 days to under 2 hours.' },
+  '02-genxa-solutions-ai-intern': { did: 'AI engineering intern', line: 'Launched a voice-agent platform used by 4 enterprises, and rebuilt its turn-taking so replies start within 800 ms.' },
+  '03-isgec-industry-project': { did: 'Industry project', line: 'Co-designed ADV. Its rule engine checks a real drawing of about 17,800 entities in 1.8 seconds.' },
+  '04-bekaert-industry-project': { did: 'Industry project', line: 'Sized the motors, drivers and battery for a 90 kg AGV, closed its wheel-speed loop and built the operator dashboard.' },
+  '05-yantrikisoft-industry-project': { did: 'Industry project', line: 'Built a demand model on 73,100 rows of retail data, and an inventory policy that cost 12.8% less than the baseline in simulation.' },
+};
+const proof = [
+  { value: '1 patent granted', label: 'South Africa, 2026', href: '#research' },
+  { value: '1 IEEE paper', label: 'I2ITCON 2026', href: 'https://ieeexplore.ieee.org/document/11747923' },
+  { value: '1st place', label: 'AIXPLORE 2K26', href: '#awards' },
+  { value: 'Expert, 1619', label: 'Codeforces', href: 'https://codeforces.com/profile/JustRK-07' },
+];
 const skills = [
-  {
-    title: 'Agentic systems & multi-agent orchestration',
-    blurb:
-      'Designing LangGraph pipelines that survive real production traffic — planner, critic, tool-calling, and human-in-the-loop nodes wired with explicit state machines and trace logging. Most recent: a multi-agent credit appraisal workflow that compresses 3–6 weeks of analyst work into minutes, with a Chain of Evidence on every figure.',
-    tags: ['LangGraph', 'LangChain', 'DSPy', 'MCP', 'Constitutional AI'],
-  },
-  {
-    title: 'Real-time infrastructure & WebRTC',
-    blurb:
-      'Low-latency media pipelines with SFU/MCU architectures, jitter buffers, simulcast, TURN. Shipped a sub-200ms p50 SDK used in production by external integrators.',
-    tags: ['WebRTC', 'mediasoup', 'Redis Streams', 'Kafka', 'Postgres'],
-  },
-  {
-    title: 'Edge AI & on-device inference',
-    blurb:
-      'Compressing models to fit on-device without losing the metric that matters. Quantization, distillation, and offline-first pipelines for sign-language avatars, biometric field ops, and federated forecasting.',
-    tags: ['TFLite', 'ONNX Runtime', 'Core ML', 'Flower', 'PyTorch Mobile'],
-  },
-  {
-    title: 'Robotics, embedded control & edge autonomy',
-    blurb:
-      'Hardware-to-control design for a 90 kg line-following AGV: motor, driver and battery sizing against one mass budget, encoder-closed-loop wheel-speed sync across four motors, LiDAR safety zones, and the telemetry dashboard the operator drives it from.',
-    tags: ['STM32', 'Arduino', 'Motor control', 'LiDAR', 'Jetson Orin Nano', 'LiFePO4'],
-  },
+  ['Backend', 'Python, FastAPI, Java, Spring Boot, Node.js, PostgreSQL, Redis Streams, Kafka'],
+  ['AI agents', 'LangGraph, LangChain, DSPy, MCP, evaluation harnesses'],
+  ['Real time', 'WebRTC, LiveKit, mediasoup, WebSockets'],
+  ['Edge and robotics', 'STM32, Arduino, Jetson Orin Nano, TFLite, ONNX Runtime'],
 ];
-
-const posts = [
-  {
-    title:
-      'What I learned building a multi-agent credit appraisal workflow',
-    description:
-      'Failure modes, evals, and the boring infrastructure that makes a multi-agent system actually trustworthy enough for an underwriting decision.',
-    date: '2026-07-14',
-    readingTime: '8 min read',
-  },
-  {
-    title:
-      'Sub-200ms is easy. Sub-200ms at p99 across 12 regions is the actual problem.',
-    description:
-      'Notes from instrumenting a real-time SDK across three continents — the queues, the back-pressures, the two specific lines of code that moved the tail by 90ms.',
-    date: '2026-04-22',
-    readingTime: '11 min read',
-  },
+const email = 'rushabkalme@gmail.com';
+const links = [
+  ['GitHub', 'https://github.com/JustRK-07'],
+  ['LinkedIn', 'https://www.linkedin.com/in/rushabh-kalme'],
+  ['Codeforces', 'https://codeforces.com/profile/JustRK-07'],
+  ['IEEE', 'https://ieeexplore.ieee.org/author/238879155409894'],
 ];
-
-const testimonials = [
-  {
-    quote:
-      'Rushabh is the rare engineer who can design the agent graph on Monday and debug the WebRTC packet loss on Tuesday without dropping either ball. The SDK he shipped in eight weeks is now load-bearing for two of our biggest customers.',
-    name: 'Balaji Pastapure',
-    role: 'Engineering Lead · Genxa Solutions',
-    initials: 'BP',
-  },
-  {
-    quote:
-      "He came in as an intern and left having filed two patents, shipped a system handling 2.3K concurrent calls, and trained the next batch of interns. There's no other word — he's a force multiplier.",
-    name: 'Arjun Deshmukh',
-    role: 'Director of Engineering · Genxa Solutions',
-    initials: 'AD',
-  },
-  {
-    quote:
-      'I have worked with a lot of interns across fifteen years. Rushabh writes code that I would accept from a senior engineer on day one — clean abstractions, thoughtful error paths, and an obsession with measurement.',
-    name: 'Dr. Kavita Iyer',
-    role: 'Faculty Mentor · VIT Pune',
-    initials: 'KI',
-  },
-];
+const nav = [['Work', '#work'], ['Experience', '#experience'], ['Research', '#research'], ['Contact', '#contact']];
+const ext = (u: string) => (u.startsWith('http') ? { target: '_blank', rel: 'noreferrer noopener' } : {});
 ---
 
 <Base
   title="Rushabh Kalme — Software Engineer · Backend & Distributed Systems"
   description="Backend & distributed-systems engineer; multi-agent systems, edge AI, and autonomous robotics; two Genxa Solutions internships (WebRTC SDK, voice platform); ISGEC Heavy Engineering industry engagement; IntelliCredit 7-agent credit pipeline. Codeforces Expert (1619), Cummins Merit Scholar '25, one IEEE paper published (I2ITCON 2026) and one granted patent."
 >
-  {/* ---- Mobile top bar (replaces the old Sidebar's mobile block) ---- */}
-  <header class="lg:hidden sticky top-0 z-30 bg-cream-50/95 backdrop-blur border-b border-line">
-    <div class="px-5 sm:px-8 py-4 flex items-center justify-between gap-4">
-      <div>
-        <p class="font-display text-base font-semibold text-ink-900">{sidebar.name}</p>
-        <p class="text-xs text-ink-500">{sidebar.role}</p>
-      </div>
-      <div class="flex items-center gap-3 text-ink-500">
-        <a href={sidebar.githubHref} target="_blank" rel="noreferrer noopener" aria-label="GitHub" class="hover:text-accent-600 transition-colors">
-          <GitHubIcon size={18} />
-        </a>
-        <a href={sidebar.linkedinHref} target="_blank" rel="noreferrer noopener" aria-label="LinkedIn" class="hover:text-accent-600 transition-colors">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5C4.98 4.88 3.87 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1s2.48 1.12 2.48 2.5zM.22 8.4h4.55V24H.22V8.4zM8.34 8.4h4.36v2.13h.06c.61-1.15 2.1-2.37 4.32-2.37 4.62 0 5.48 3.04 5.48 7v8.84h-4.55v-7.84c0-1.87-.03-4.28-2.61-4.28-2.61 0-3.01 2.04-3.01 4.15V24H8.34V8.4z"/></svg>
-        </a>
-      </div>
+  <header class="top">
+    <div class="wrap">
+      <a href="#about" class="name">Rushabh Kalme</a>
+      <nav aria-label="Sections">
+        {nav.map(([n, h]) => <a href={h} data-nav-link>{n}</a>)}
+      </nav>
+      <button type="button" class="theme" data-theme-toggle aria-label="Dark theme" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z" />
+          <g class="sun"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5" /></g>
+        </svg>
+      </button>
+      <a href="/resume/" class="resume">Resume</a>
     </div>
   </header>
 
-  {/* ---- Section index strip (always visible, sticky on scroll) ---- */}
-  <nav class="sticky top-0 z-30 bg-cream-100/90 backdrop-blur border-b border-line overflow-x-auto" aria-label="Sections">
-    <ul class="flex px-5 sm:px-8 py-2 gap-5 min-w-max">
-      {[
-        { label: '01', href: '#about', name: 'About' },
-        { label: '02', href: '#featured-cases', name: 'Featured' },
-        { label: '03', href: '#experience', name: 'Experience' },
-        { label: '04', href: '#projects', name: 'Projects' },
-        { label: '05', href: '#patents', name: 'Patents' },
-        { label: '06', href: '#achievements', name: 'Awards' },
-        { label: '07', href: '#contact', name: 'Contact' },
-      ].map((item) => (
-        <li>
-          <a href={item.href} data-nav-link class="num text-xs text-ink-500 hover:text-accent-600 transition-colors whitespace-nowrap">
-            {item.label} {item.name}
-          </a>
-        </li>
+  <main id="main-content" class="wrap">
+    <section id="about" class="hero">
+      <h1>I build backends, AI agents and the <a href="#work" class="tape">occasional robot.</a></h1>
+      <div class="intro">
+        <p>
+          I’m Rushabh, a computer science student at VIT Pune. I’ve shipped a WebRTC SDK and a voice platform at Genxa Solutions, and work on industry projects with ISGEC and Bekaert.
+        </p>
+        <p class="open">Open to software engineering internships for 2027.</p>
+        <div class="cta">
+          <a href={`mailto:${email}`} class="primary">Email me</a>
+          {links.map(([n, h]) => <a href={h} {...ext(h)}>{n}</a>)}
+        </div>
+      </div>
+    </section>
+
+    <ul class="proof" aria-label="Highlights">
+      {proof.map((p) => (
+        <li><a href={p.href} {...ext(p.href)}><b>{p.value}</b><span>{p.label}</span></a></li>
       ))}
     </ul>
-  </nav>
 
-  <main id="main-content" class="min-w-0">
-    <div class="px-5 sm:px-8 lg:px-16 pt-12 sm:pt-16 lg:pt-20 pb-24 max-w-content min-w-0 overflow-hidden">
-
-      {/* ---- Hero ---- */}
-      <Hero
-        name={sidebar.name}
-        firstName={sidebar.firstName}
-        eyebrow="open to software engineering internships · 2027"
-        pitch="Backend &amp; distributed-systems engineer. Two internships at Genxa Solutions shipped a sub-200ms p50 WebRTC SDK and a voice platform running 2.3K concurrent calls/day at 99.9% uptime; co-architected the CAD validation engine for ISGEC Heavy Engineering on real General Arrangement drawings, and designed the drive train and power system for a 90 kg line-following AGV at Bekaert. On my own time, a multi-agent credit appraisal workflow compresses 3–6 weeks of manual appraisal into minutes, with a Chain of Evidence on every figure. Codeforces Expert (1619, top 10% globally), Cummins Merit Scholar '25, one IEEE paper published at I2ITCON 2026, and a granted South African patent."
-        typewriterLines={typewriterLines}
-        metrics={heroMetrics}
+    <section id="work" aria-labelledby="work-h">
+      <h2 id="work-h">Selected work</h2>
+      <AgvScene
+        index={1}
+        total={projects.length}
+        title={scene.data.title}
+        slug={scene.slug}
+        year={scene.data.year}
+        category={scene.data.category}
+        summary="A 90 kg rover that follows a tape line across a factory floor. I sized its motors and battery, kept its four wheels in step and built the operator’s dashboard."
+        metric={scene.data.metrics?.[0] ?? { label: 'year', value: String(scene.data.year) }}
+        partner={scene.data.partner ? { name: scene.data.partner.name, url: scene.data.partner.url ?? '#' } : undefined}
       />
 
-      <hr class="rule my-20" />
-
-      {/* ---- 3D scene ---- */}
-      {sceneProject && (
-        <section id="featured-cases" class="scroll-mt-24 mb-16" aria-label="Featured project">
-          <AgvScene
-            index={featuredProjects.indexOf(sceneProject) + 1}
-            total={projects.length}
-            title={sceneProject.title}
-            slug={sceneProject.slug}
-            year={sceneProject.year}
-            category={sceneProject.category}
-            summary={sceneProject.summary}
-            metric={featuredMetric(sceneProject)}
-            partner={sceneProject.partner ? { name: sceneProject.partner.name, url: sceneProject.partner.url ?? '#' } : undefined}
-          />
-        </section>
-      )}
-
-      {/* ---- Two-column section ---- */}
-      <div class="grid lg:grid-cols-[1fr_320px] gap-12 xl:gap-16">
-
-        {/* ---- Left column ---- */}
-        <div class="min-w-0 space-y-24">
-
-          {/* Featured cases */}
-          {featuredCards.length > 0 && (
-            <section id={sceneProject ? undefined : 'featured-cases'} aria-label="More featured projects" class="scroll-mt-24 space-y-8">
-              {featuredCards.map((p) => (
-                <FeaturedCaseCard
-                  index={featuredProjects.indexOf(p) + 1}
-                  total={projects.length}
-                  title={p.title}
-                  slug={p.slug}
-                  year={p.year}
-                  category={p.category}
-                  summary={p.summary}
-                  metric={featuredMetric(p)}
-                  thumbnail={p.thumbnail}
-                  partner={p.partner ? { name: p.partner.name, url: p.partner.url ?? '#' } : undefined}
-                />
-              ))}
-            </section>
-          )}
-
-          {/* Experience */}
-          <section id="experience" class="scroll-mt-24">
-            <header class="mb-10">
-              <p class="meta mb-2">// 03</p>
-              <h2 class="text-[clamp(1.6rem,3vw,2.4rem)] font-semibold text-balance text-ink-900">Experience</h2>
-              <p class="text-ink-700 mt-2 max-w-prose-thin text-pretty">
-                Production engineering at startups and industry engagements, focused on real-time systems, applied AI and industrial robotics.
-              </p>
-            </header>
-            <div class="space-y-0">
-              {experienceRaw.map((entry, i) => (
-                <ExperienceItem
-                  index={i + 1}
-                  company={entry.data.company}
-                  website={entry.data.website}
-                  role={entry.data.role}
-                  period={entry.data.period}
-                  location={entry.data.location}
-                  summary={entry.data.summary}
-                  bullets={entry.data.bullets}
-                  technologies={entry.data.technologies}
-                />
-              ))}
-            </div>
-          </section>
-
-          {/* Projects */}
-          <section id="projects" class="scroll-mt-24">
-            <header class="mb-10">
-              <p class="meta mb-2">// 04</p>
-              <h2 class="text-[clamp(1.6rem,3vw,2.4rem)] font-semibold text-balance text-ink-900">Projects</h2>
-              <p class="text-ink-700 mt-2 max-w-prose-thin text-pretty">
-                A working catalogue — multi-agent systems, edge AI that works outside the cloud, retrieval-augmented products, autonomous robotics, fintech infra, and full-stack platforms. Filter by category.
-              </p>
-            </header>
-            <ProjectFilter categories={filterCategories} />
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
-              {gridProjects.map((p, i) => <ProjectCard index={i + 1} project={p} />)}
-            </div>
-          </section>
-        </div>
-
-        {/* ---- Right column (sticky) ---- */}
-        <aside class="lg:sticky lg:top-12 lg:self-start space-y-16 min-w-0">
-          <Education
-          degree="B.Tech"
-          major="Computer Science (IoT & Cybersecurity)"
-          college="VIT Pune, SPPU"
-          period="2024 – 28"
-          cgpa="9.29"
-          scholarship="Cummins Merit Scholar '25"
-        />
-          <Skills skills={skills} />
-
-          <section id="achievements" class="space-y-5 scroll-mt-24" aria-labelledby="achievements-heading">
-            <header class="flex items-center gap-3">
-              <span aria-hidden="true" class="marker"></span>
-              <h2 id="achievements-heading" class="meta">// milestones</h2>
-            </header>
-            <ul class="space-y-3">
-              {achievements.map((entry) => (
-                <li class="flex items-baseline gap-4 py-2 border-b border-line last:border-b-0">
-                  <span class="num text-accent-600 text-sm shrink-0">{entry.data.year}</span>
-                  <span class="text-ink-900 text-sm text-pretty flex-1 min-w-0">{entry.data.title}</span>
-                  {entry.data.rank && <span class="pill !text-[0.65rem] shrink-0">{entry.data.rank}</span>}
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <Testimonials testimonials={testimonials} />
-          <WritingTeaser posts={posts} />
-
-          <section class="space-y-5" aria-labelledby="contact-aside-heading">
-            <header class="flex items-center gap-3">
-              <span aria-hidden="true" class="marker"></span>
-              <h2 id="contact-aside-heading" class="meta">// get in touch</h2>
-            </header>
-            <div class="card p-5 space-y-3">
-              <a
-                href={`mailto:${sidebar.email}`}
-                class="inline-flex items-center gap-2 text-accent-600 hover:text-accent-500 transition-colors text-base break-all"
-              >
-                <span class="num">{sidebar.email}</span>
-                <span aria-hidden="true">↗</span>
-              </a>
-              <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 border-t border-line">
-                <a href="/resume/" class="text-ink-500 hover:text-accent-600 transition-colors text-sm">Resume</a>
-                <a href={sidebar.githubHref} target="_blank" rel="noreferrer noopener" aria-label="GitHub" class="text-ink-500 hover:text-accent-600 transition-colors text-sm">GitHub</a>
-                <a href={sidebar.linkedinHref} target="_blank" rel="noreferrer noopener" aria-label="LinkedIn" class="text-ink-500 hover:text-accent-600 transition-colors text-sm">LinkedIn</a>
-                <a href={sidebar.codeforcesHref} target="_blank" rel="noreferrer noopener" aria-label="Codeforces" class="text-ink-500 hover:text-accent-600 transition-colors text-sm">Codeforces</a>
-                <a href={sidebar.ieeeHref} target="_blank" rel="noreferrer noopener" aria-label="IEEE Xplore author profile" class="text-ink-500 hover:text-accent-600 transition-colors text-sm">IEEE Xplore</a>
-              </div>
-            </div>
-          </section>
-        </aside>
+      <div class="lead">
+        {lead.map((p) => (
+          <article>
+            <a href={`/projects/${p.slug}/`}>
+              <span class="shot"><img src={p.data.thumbnail} alt="" loading="lazy" decoding="async" width="1200" height="750" /></span>
+              <h3>{split(p.data.title)[0]}</h3>
+              <p class="what">{split(p.data.title)[1]}</p>
+              <p>{short[p.slug] ?? p.data.summary}</p>
+            </a>
+          </article>
+        ))}
       </div>
 
-      <hr class="rule my-20" />
+      <ul class="index" data-peek-list>
+        {rest.map((p) => (
+          <li>
+            <a href={`/projects/${p.slug}/`} data-peek={p.data.images?.[0] ?? p.data.thumbnail}>
+              <h3>{split(p.data.title)[0]}</h3>
+              <p>{short[p.slug] ?? p.data.summary}</p>
+              <span>{p.data.category}</span>
+              <span class="arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
 
-      {/* ---- Patents (back to full width) ---- */}
-      <section id="patents" class="scroll-mt-24">
-        <header class="mb-10">
-          <p class="meta mb-2">// 05</p>
-          <h2 class="text-[clamp(1.6rem,3vw,2.4rem)] font-semibold text-balance text-ink-900">Patents & Publications</h2>
-          <p class="text-ink-700 mt-2 max-w-prose-thin text-pretty">
-            One IEEE-published paper, one granted patent and three patent applications filed between 2025 and 2026.
-          </p>
-        </header>
+    <div class="peek" data-peek-card aria-hidden="true"><img alt="" width="300" height="188" /></div>
+
+    <section id="experience" class="split" aria-labelledby="exp-h">
+      <h2 id="exp-h">Experience</h2>
+      <ol class="rows">
+        {experience.map((e) => (
+          <li>
+            <div class="head">
+              <h3>{e.data.company.replace(', Pune', '')}</h3>
+              <span>{e.data.period}</span>
+            </div>
+            <p class="role">{work[e.slug]?.did ?? e.data.role}</p>
+            <p>{work[e.slug]?.line ?? e.data.summary}</p>
+            <details>
+              <summary>More detail<span class="sr-only"> about {e.data.role}</span></summary>
+              <ul>{e.data.bullets.map((b) => <li>{b}</li>)}</ul>
+              <p class="tech">{e.data.technologies.join(', ')}</p>
+            </details>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section id="research" class="split" aria-labelledby="res-h">
+      <h2 id="res-h">Research and patents</h2>
+      <ol class="rows">
+        {patents.map((p) => (
+          <li>
+            <div class="head"><h3 class="long">{p.data.title}</h3><span>{p.data.status}, {p.data.year}</span></div>
+            <p class="role">{p.data.venue}</p>
+            {p.data.links && (
+              <p class="links">
+                {p.data.links.filter((l) => l.label !== 'Google Scholar').map((l) => <a href={l.url} {...ext(l.url)}>{l.label}</a>)}
+              </p>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section id="awards" class="split" aria-labelledby="edu-h">
+      <h2 id="edu-h">Background</h2>
+      <div class="facts">
         <div>
-          {patents.map((entry, i) => <PatentItem patent={entry.data} index={i + 1} />)}
+          <h3>Education</h3>
+          <p>B.Tech in Computer Science (IoT and Cybersecurity), VIT Pune, 2024–28. CGPA 9.29 out of 10.</p>
         </div>
-      </section>
+        <div>
+          <h3>Awards</h3>
+          <ul>{achievements.filter((a) => a.data.rank !== 'Granted' && a.data.rank !== 'Expert').map((a) => <li>{a.data.title}</li>)}</ul>
+        </div>
+        <dl>
+          {skills.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+        </dl>
+      </div>
+    </section>
 
-      <hr class="rule my-20" />
-
-      {/* ---- Bottom contact anchor (matches sidebar nav id=06) ---- */}
-      <section id="contact" class="scroll-mt-24">
-        <header class="mb-8">
-          <p class="meta mb-2">// 07</p>
-          <h2 class="text-[clamp(1.6rem,3vw,2.4rem)] font-semibold text-balance text-ink-900">Get in touch</h2>
-          <p class="text-ink-700 mt-2 max-w-prose-thin text-pretty">
-            Open to software engineering internship opportunities in 2027, focused on backend engineering, distributed systems, and applied AI.
-          </p>
-        </header>
-        <a
-          href={`mailto:${sidebar.email}`}
-          class="inline-flex items-center gap-2 text-accent-600 hover:text-accent-500 transition-colors text-lg"
-        >
-          <span class="num">{sidebar.email}</span>
-          <span aria-hidden="true">↗</span>
-        </a>
-      </section>
-
-      <Footer
-        email={sidebar.email}
-        githubUrl={sidebar.githubHref}
-        linkedinUrl={sidebar.linkedinHref}
-        name={sidebar.name}
-      />
-    </div>
+    <section id="contact" class="contact" aria-labelledby="con-h">
+      <h2 id="con-h">Hiring for 2027, or have a robot that needs a brain?</h2>
+      <a href={`mailto:${email}`} class="mail">{email}</a>
+      <p>
+        {links.map(([n, h]) => <a href={h} {...ext(h)}>{n}</a>)}
+        <a href="/resume/">Resume</a>
+      </p>
+    </section>
+    <footer>© {new Date().getFullYear()} Rushabh Kalme, Pune, India</footer>
   </main>
 
   <script>
-    // Active section highlighting in nav (mobile top bar + sticky right column)
-    const links = document.querySelectorAll<HTMLAnchorElement>('[data-nav-link]');
-    if (links.length) {
-      const sections = Array.from(links)
-        .map((l) => document.querySelector(l.getAttribute('href') || ''))
-        .filter((s): s is HTMLElement => !!s);
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-nav-link]')];
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      links.forEach((l) => l.toggleAttribute('data-on', l.hash === `#${e.target.id}`));
+    }), { rootMargin: '-40% 0px -55% 0px' });
+    document.querySelectorAll('main > section[id]').forEach((s) => io.observe(s));
 
-      const io = new IntersectionObserver(
-        (entries) => {
-          for (const e of entries) {
-            const id = '#' + e.target.id;
-            const link = document.querySelector(`[data-nav-link][href="${id}"]`);
-            if (link && e.isIntersecting) {
-              links.forEach((l) => l.classList.remove('text-accent-600'));
-              link.classList.add('text-accent-600');
-            }
-          }
-        },
-        { rootMargin: '-30% 0px -60% 0px' }
-      );
-      sections.forEach((s) => io.observe(s));
+    // Theme
+    const root = document.documentElement;
+    const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')!;
+    const show = () => toggle.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
+    show();
+    toggle.addEventListener('click', () => {
+      const t = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      root.dataset.theme = t;
+      document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = t === 'dark' ? '#181612' : '#F5EFE6';
+      try { localStorage.setItem('theme', t); } catch { /* private mode */ }
+      show();
+    });
+
+    // Screenshot that trails the cursor over the project list. Mouse only.
+    const list = document.querySelector<HTMLElement>('[data-peek-list]')!;
+    const card = document.querySelector<HTMLElement>('[data-peek-card]')!;
+    const img = card.querySelector('img')!;
+    if (matchMedia('(hover: hover) and (min-width: 1100px)').matches) {
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const at = { x: 0, y: 0 }, to = { x: 0, y: 0 };
+      let on = false, frame = 0;
+      const step = () => {
+        const k = still ? 1 : 0.16;
+        at.x += (to.x - at.x) * k;
+        at.y += (to.y - at.y) * k;
+        const lean = still ? 0 : Math.max(-6, Math.min(6, (to.x - at.x) * 0.05));
+        card.style.transform = `translate(${at.x}px, ${at.y}px) rotate(${lean}deg)`;
+        frame = Math.abs(to.x - at.x) + Math.abs(to.y - at.y) > 0.3 ? requestAnimationFrame(step) : 0;
+      };
+      list.addEventListener('pointermove', (e) => {
+        const a = (e.target as Element).closest<HTMLElement>('[data-peek]');
+        if (!a) return;
+        // Stays clear of the row's own text, swaying with the cursor.
+        const r = list.getBoundingClientRect();
+        to.x = r.right - 465 + ((e.clientX - r.left) / r.width - 0.5) * 24;
+        // Below the row, or above it near the bottom of the screen.
+        const row = a.getBoundingClientRect();
+        to.y = row.bottom + 196 < innerHeight ? row.bottom + 4 : row.top - 194;
+        if (!img.src.endsWith(a.dataset.peek!)) img.src = a.dataset.peek!;
+        if (!on) { on = true; at.x = to.x; at.y = to.y; card.dataset.on = ''; }
+        if (!frame) frame = requestAnimationFrame(step);
+      });
+      const hide = () => { on = false; delete card.dataset.on; };
+      list.addEventListener('pointerleave', hide);
+      addEventListener('scroll', hide, { passive: true });
     }
   </script>
 </Base>
+
+<style>
+  .wrap { width: min(1120px, 100% - 48px); margin-inline: auto; }
+  h1, h2, h3, .name { font-family: 'Fraunces', Georgia, serif; color: var(--ink-900); }
+  main section { scroll-margin-top: 88px; }
+  main { color: var(--ink-700); }
+
+  .top { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--cream-100) 94%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--cream-300); }
+  .top .wrap { display: flex; align-items: center; gap: 28px; min-height: 64px; }
+  .name { font-size: 1.2rem; font-weight: 700; white-space: nowrap; }
+  .top nav { display: flex; gap: 24px; margin-left: auto; font-size: 0.95rem; }
+  .top nav a { padding: 10px 0; color: var(--ink-700); background: linear-gradient(var(--orange-600), var(--orange-600)) 0 100% / 0 2px no-repeat; transition: background-size 220ms ease, color 200ms ease; }
+  .top nav a:hover, .top nav a[data-on] { color: var(--ink-900); background-size: 100% 2px; }
+  .theme { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 4px; color: var(--ink-900); }
+  .theme:hover { color: var(--orange-600); }
+  .theme svg { transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .theme:hover svg { transform: rotate(-25deg); }
+  .sun, :global([data-theme='dark']) .moon { display: none; }
+  :global([data-theme='dark']) .sun { display: block; }
+  .resume { padding: 9px 16px; border: 1px solid var(--ink-900); border-radius: 4px; font-size: 0.95rem; font-weight: 500; color: var(--ink-900); }
+  .resume:hover { background: var(--ink-900); color: var(--cream-100); }
+
+  .hero { display: grid; grid-template-columns: 1.55fr 1fr; gap: 56px; align-items: end; padding: 84px 0 52px; }
+  h1 { font-size: clamp(2.5rem, 5.6vw, 4.7rem); font-weight: 700; line-height: 1.02; letter-spacing: -0.025em; text-wrap: balance; }
+  /* The rover follows yellow tape, so the link to it is underlined with some. */
+  .tape { color: var(--orange-600); background: linear-gradient(#f2c62e, #f2c62e) 0 96% / 0 0.1em no-repeat; transition: background-size 500ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .tape:hover, .tape:focus-visible { background-size: 100% 0.1em; }
+  .intro { font-size: 1.08rem; line-height: 1.6; }
+  .open { margin-top: 14px; color: var(--ink-900); font-weight: 600; }
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 22px; font-size: 0.95rem; }
+  .cta a:not(.primary) { padding: 8px 0; color: var(--ink-900); text-decoration: underline; text-decoration-color: var(--cream-300); text-underline-offset: 5px; }
+  .cta a:not(.primary):hover { text-decoration-color: var(--orange-600); }
+  .primary { padding: 11px 20px; border-radius: 4px; background: #c8451f; color: #fff; font-weight: 500; }
+  .primary:hover { background: #a93a19; }
+
+  .proof { display: grid; grid-template-columns: repeat(4, 1fr); border-block: 1px solid var(--cream-300); }
+  .proof a { display: block; padding: 20px 0; }
+  .proof b { display: block; font-size: 1.15rem; font-weight: 600; color: var(--ink-900); }
+  .proof a:hover b { color: var(--orange-600); }
+  .proof span { font-size: 0.92rem; }
+
+  h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.015em; text-wrap: balance; }
+  #work { padding-top: 88px; }
+  #work > h2 { margin-bottom: 28px; }
+  .lead { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 96px; }
+  .shot { display: block; overflow: hidden; border: 1px solid var(--cream-300); border-radius: 6px; }
+  .shot img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; transform-origin: 30% 40%; transition: transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .lead a:hover .shot img { transform: scale(1.06); }
+  .lead h3, .index h3 { transition: color 200ms ease; }
+  .lead h3 { margin-top: 20px; font-size: 1.7rem; font-weight: 700; line-height: 1.15; }
+  .lead a:hover h3, .index a:hover h3 { color: var(--orange-600); }
+  .lead .what { color: var(--ink-900); font-weight: 500; margin: 2px 0 8px; }
+  .lead p { max-width: 52ch; }
+
+  .index { margin-top: 64px; border-top: 1px solid var(--cream-300); }
+  .index a { display: grid; grid-template-columns: 260px 1fr 110px 20px; gap: 24px; align-items: baseline; padding: 18px 0; border-bottom: 1px solid var(--cream-300); }
+  .index h3 { font-size: 1.2rem; font-weight: 600; line-height: 1.25; }
+  .index span { font-size: 0.92rem; }
+  .index li { transition: opacity 220ms ease; }
+  .peek { display: none; }
+  @media (hover: hover) and (min-width: 861px) {
+    .index:hover li:not(:hover) { opacity: 0.4; }
+    .peek {
+      display: block; position: fixed; z-index: 20; top: 0; left: 0; width: 300px; pointer-events: none; opacity: 0; transition: opacity 180ms ease;
+      border: 1px solid var(--cream-300); border-radius: 6px; overflow: hidden; background: var(--cream-50); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.45);
+    }
+    .peek[data-on] { opacity: 1; }
+    .peek img { width: 300px; height: 188px; object-fit: cover; object-position: top left; }
+  }
+  .arrow { color: var(--orange-600); transition: transform 200ms ease; }
+  .index a:hover .arrow { transform: translateX(4px); }
+
+  .split { display: grid; grid-template-columns: 260px 1fr; gap: 24px; margin-top: 128px; }
+  .split > h2 { position: sticky; top: 92px; align-self: start; }
+  .rows > li { padding: 24px 0; border-top: 1px solid var(--cream-300); }
+  .rows > li:first-child { padding-top: 6px; border-top: 0; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }
+  .head h3 { font-size: 1.35rem; font-weight: 600; line-height: 1.25; }
+  .head h3.long { font-family: inherit; font-size: 1.08rem; max-width: 56ch; text-wrap: pretty; }
+  .head span { flex: none; font-size: 0.92rem; }
+  .role { color: var(--ink-900); font-weight: 500; margin: 2px 0 8px; }
+  #research .role { font-weight: 400; color: var(--ink-700); margin-bottom: 0; }
+  .rows p { max-width: 66ch; }
+  details { margin-top: 10px; }
+  summary { display: inline-block; padding: 6px 0; cursor: pointer; font-size: 0.95rem; color: var(--orange-600); }
+  summary:hover { text-decoration: underline; }
+  details ul { list-style: disc; padding-left: 20px; max-width: 68ch; margin: 8px 0; }
+  details li { margin-bottom: 8px; font-size: 0.97rem; }
+  .tech { font-size: 0.92rem; }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 6px; }
+  .links a { padding: 4px 0; color: var(--orange-600); }
+  .links a:hover { text-decoration: underline; }
+
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .facts h3 { font-size: 1.35rem; font-weight: 600; margin-bottom: 8px; }
+  .facts dl { grid-column: 1 / -1; border-top: 1px solid var(--cream-300); }
+  .facts dl > div { display: grid; grid-template-columns: 170px 1fr; gap: 24px; padding: 14px 0; border-bottom: 1px solid var(--cream-300); }
+  .facts dt { color: var(--ink-900); font-weight: 600; }
+
+  .contact { margin-top: 128px; padding-top: 64px; border-top: 1px solid var(--line-strong); }
+  .contact h2 { font-size: clamp(2rem, 4.4vw, 3.5rem); max-width: 18ch; }
+  .mail { display: inline-block; margin: 28px 0 18px; font-size: clamp(1.15rem, 2.4vw, 1.6rem); color: var(--orange-600); text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+  .contact p { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+  .contact p a { padding: 8px 0; color: var(--ink-900); }
+  .contact p a:hover { color: var(--orange-600); }
+  .mail { transition: text-decoration-thickness 200ms ease; }
+  .mail:hover { text-decoration-thickness: 3px; }
+  footer { margin-top: 72px; padding: 24px 0 32px; font-size: 0.9rem; color: var(--ink-500); }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap: 28px; padding: 48px 0 36px; align-items: start; }
+    .proof { grid-template-columns: 1fr 1fr; }
+    .proof a { padding: 14px 0; }
+    #work { padding-top: 60px; }
+    .lead { grid-template-columns: 1fr; margin-top: 64px; }
+    .index a { grid-template-columns: 1fr 20px; gap: 2px 16px; }
+    .index p { grid-row: 2; }
+    .index span:not(.arrow) { display: none; }
+    .split { grid-template-columns: 1fr; margin-top: 80px; }
+    .split > h2 { position: static; }
+    .contact { margin-top: 80px; }
+  }
+  @media (max-width: 600px) {
+    .wrap { width: calc(100% - 40px); }
+    .top .wrap { flex-wrap: wrap; gap: 0 16px; padding-top: 10px; }
+    .top nav { order: 3; width: 100%; margin: 0; gap: 22px; }
+    .top nav a { padding: 11px 0; }
+    .theme { margin-left: auto; }
+    .resume { margin-left: 0; }
+    main section { scroll-margin-top: 120px; }
+    .head { flex-direction: column; gap: 0; }
+    .facts { grid-template-columns: 1fr; }
+    .facts dl > div { grid-template-columns: 1fr; gap: 2px; }
+  }
+</style>

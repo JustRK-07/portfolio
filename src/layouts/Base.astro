@@ -35,7 +35,17 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString();
 
     <!-- Theme -->
     <meta name="theme-color" content="#F5EFE6" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      // Set before first paint: the visitor's choice, else their system setting.
+      (() => {
+        let t = null;
+        try { t = localStorage.getItem('theme'); } catch {}
+        t = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = t;
+        document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#181612' : '#F5EFE6';
+      })();
+    </script>
 
     <!-- Icons -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
