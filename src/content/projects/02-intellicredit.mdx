@@ -4,11 +4,11 @@ year: 2026
 category: Fintech
 stack: [react, typescript, vite, recharts, d3, jspdf]
 githubUrl: "https://github.com/JustRK-07/IntelliCredit-Multi-Agent-Credit-Appraisal-via-Account-Aggregator-GSTR-Reconciliation-Counterfactual"
-thumbnail: "/images/projects/screens/intellicredit.webp"
+thumbnail: "/images/projects/screens/intellicredit-appraisal.webp"
 images:
-  - "/images/projects/screens/intellicredit.webp"
-  - "/images/projects/screens/intellicredit-3.webp"
-  - "/images/projects/screens/intellicredit-2.webp"
+  - "/images/projects/screens/intellicredit-appraisal.webp"
+  - "/images/projects/screens/intellicredit-reject.webp"
+  - "/images/projects/screens/intellicredit-evidence.webp"
 featured: true
 caseStudy: true
 summary: "India-Stack-native credit intelligence. A nine-node appraisal workflow — parallel spreading and GST verification, parallel reconciliation and buyer-concentration engines, then scoring, memo generation and counterfactual reasoning — built as a complete React front end over three fully worked borrower datasets."
@@ -105,7 +105,11 @@ module per section.
 
 ## What is in the repository
 
-The public repository is the front end: a React 18 + TypeScript + Vite SPA, roughly 11,900
+The screenshots show the newest part, the Live Appraisal page. It runs a Python backend of seven
+agents on fictional sample companies. The sections above describe the interface demo, which uses
+prepared data.
+
+That front end is a React 18 + TypeScript + Vite SPA, roughly 11,900
 lines across 10 routes and 12 page components, with about 1,800 lines of worked data for
 three borrowers — an approve, a fraud and a conditional case — and a `DatasetContext` that
 switches between them. `BACKEND_INTEGRATION_SPEC.md` documents the service architecture this

@@ -9,40 +9,39 @@ const alts: Record<string, string> = {
   'adv-cad-validation/3': 'Zoomed-in structural view with hard-clash markers concentrated at a central node',
 
   // IntelliCredit — credit appraisal
-  'intellicredit/0': 'Credit appraisal memo for Tata Steel: score 743, BBB+ risk, 7-agent LangGraph workflow',
-  'intellicredit/1': 'Decline card explaining the ITC mismatch and the counterfactual path to approval, with each action scored and timed',
-  'intellicredit/2': 'GSTR-2A vs GSTR-3B reconciliation matrix by supplier and quarter, with a match heatmap and the mismatched suppliers highlighted',
+  'intellicredit/0': 'Live appraisal of a fictional company: seven agents finished, score 62.6, conditional, with the loan size that would get it approved',
+  'intellicredit/1': 'Live appraisal of a second fictional company, rejected at 0.9 for circular payments, over-claimed tax credit and low debt cover',
+  'intellicredit/2': 'Five Cs scores, tax credit by month, and the evidence table linking each figure to its formula and source fields',
 
   // OS-Devin — eval harness
-  'os-devin-eval-harness/0': '18×3 evaluation matrix showing pass-rate per task across gpt-4o, Claude Opus, and Gemini 1.5',
-  'os-devin-eval-harness/1': 'Component ablation matrix showing self-heal adds +18 points, AST guard +12, sandbox −9',
-  'os-devin-eval-harness/2': 'Agent trace timeline: planner, code, reviewer, debugger iterations over a 42-second run',
+  'os-devin-eval-harness/0': 'Terminal output: five scripted control agents across four configurations, with 360 of 360 runs scored as required',
+  'os-devin-eval-harness/1': 'Record of a run where the agent claimed success after editing the tests, and the scorer rejected it',
+  'os-devin-eval-harness/2': 'Terminal output of the task check, with all 18 benchmark tasks valid',
 
   // Foretell Vista — federated forecasting
-  'foretell-vista/0': '7-day demand forecast chart for SKU-5821 with a promo flag mid-week and confidence band',
-  'foretell-vista/1': 'Federated training console: per-silo local loss curves at round 42 of 60, with the sigma band and the bytes transferred',
-  'foretell-vista/2': 'Replenishment training curve against the baseline policy, with the top-10 SKU reorder queue and their confidence',
+  'foretell-vista/0': 'Foretell forecast page: 5.45 million sales records, and forecasts plotted against what one store sold',
+  'foretell-vista/1': 'Replenishment agents page comparing supply cost with orders and with bids across five supply situations',
+  'foretell-vista/2': 'Cause and effect page: food-stamp days raise food sales by 12.2%, with almost no effect on other products',
 
   // Rail Yard — yard scheduling
-  'rail-yard-slot-and-conflict-manager/0': '24-hour yard schedule showing colour-coded train assignments across six tracks',
-  'rail-yard-slot-and-conflict-manager/1': 'A reservation the database refused, showing the overlapping window on the track and why the write was rejected',
-  'rail-yard-slot-and-conflict-manager/2': 'New reservation form with the setup and clearance buffers, the database pre-checks and the effective occupancy window',
+  'rail-yard-slot-and-conflict-manager/0': 'PostgreSQL refusing a second train on track T02 because its time window overlaps an existing reservation',
+  'rail-yard-slot-and-conflict-manager/1': 'API documentation listing the train, track and yard endpoints',
+  'rail-yard-slot-and-conflict-manager/2': 'The dispatcher interface, with the yard occupancy screen marked as planned',
 
   // AfterMath — SRE agent
-  'aftermath-sre-agent/0': 'Incident diagnosis across the four DARC stages, with the evidence-cited recommendation and the computed confidence',
-  'aftermath-sre-agent/1': 'Memory bank browser listing past incidents with their outcomes, freshness and the confidence each one carries',
+  'aftermath-sre-agent/0': 'AfterMath demo: a degraded payments service with a 91% confidence hypothesis and the log lines behind it',
+  'aftermath-sre-agent/1': 'AfterMath demo: why a past incident matched, the patterns in memory, and buttons to record whether the fix worked',
 
   'aftermath-sre-agent/2': 'AfterMath demo: past incidents recalled from memory and ranked by similarity, with the best match marked and a failed fix flagged as weakening',
 
   // SAR-AI — AML compliance
-  'sar-ai-compliance/0': 'Transaction graph with the subject account in blue, high-risk jurisdictions in red, and edges weighted by amount',
-  'sar-ai-compliance/1': 'SAR narrative with evidence-backed sentences highlighted, speculative claims flagged, and the agent trace alongside',
-  'sar-ai-compliance/2': 'Case analytics dashboard listing recent cases with risk scores and approval status, beside the refusal log',
+  'sar-ai-compliance/0': 'Transaction graph for a sample alert, with the subject account in blue, high-risk locations in red and the detected patterns listed',
+  'sar-ai-compliance/1': 'Compliance dashboard with alert counts and the highest-risk sample alerts',
+  'sar-ai-compliance/2': 'Alert queue listing sample customers with scenario, risk score, amount and status',
 
   // SignHear — voice-to-sign
-  'signhear/0': 'Live translation window: audio waveform, running transcript with per-utterance latency, and a Sutton SignWriting stick figure',
-  'signhear/1': '5-stage offline pipeline diagram with the per-stage latency budget and the offline guarantees',
-  'signhear/2': 'Settings panel showing three active ASR languages and dictionary coverage',
+  'signhear/0': 'The app, named SignBridge on screen, showing the text "Hello world" beside sample SignWriting symbols',
+  'signhear/1': 'Meeting mode, with panels for you, the other participant, the transcription and the signs',
 
   // NHAI Netra — mobile field verification
   'nhai-netra/0': 'NHAI field operations check-in screen with the biometric pipeline, 94% average trust, 28 successes and the offline ledger notice',

@@ -6,9 +6,9 @@ stack: [python, docker, tree-sitter, litellm, pytest]
 githubUrl: "https://github.com/JustRK-07/os-devin-multi-agent-system"
 thumbnail: "/images/projects/cover-03-os-devin-eval-harness.webp"
 images:
-  - "/images/projects/screens/os-devin.webp"
-  - "/images/projects/screens/os-devin-3.webp"
-  - "/images/projects/screens/os-devin-2.webp"
+  - "/images/projects/screens/os-devin-calibration.webp"
+  - "/images/projects/screens/os-devin-tampered-run.webp"
+  - "/images/projects/screens/os-devin-tasks.webp"
 featured: true
 caseStudy: true
 summary: "A measurement protocol for autonomous coding agents: 18 curated tasks, 4 ablation configurations and 3 LLM backends, scored deterministically with oracle tests and a rubric — so the marginal contribution of each architectural component can be stated as a number rather than a demo."
@@ -93,7 +93,6 @@ The public repository ships the measurement design: the architecture, the flow, 
 design, the ablation configuration, the evaluation methodology, the failure taxonomy,
 the results template and a doc-completeness validator — 41 checks that keep the
 twelve-document specification self-consistent, resolving every relative link and
-asserting every required section is present. The harness, task set, configurations and
-results are the build that follows from that specification, and the results document is
-a placeholder until the matrix has been run end to end. The screenshots on this page
-are the dashboard design that the harness is specified against.
+asserting every required section is present. The harness, the 18 tasks and the
+configurations are built. It has been checked with scripted control agents, and no language model
+has been benchmarked with it yet. The screenshots show output from those control runs.
