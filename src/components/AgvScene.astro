@@ -6,8 +6,9 @@ export interface Props {
   title: string;
   slug: string;
   summary: string;
+  sponsor: { name: string; url: string; about: string };
 }
-const { title, slug, summary } = Astro.props;
+const { title, slug, summary, sponsor } = Astro.props;
 
 const parts = [
   { id: 'camera', name: 'Camera', fact: 'Looks down at 45° from the mast to find the tape line ahead.' },
@@ -40,6 +41,7 @@ const hint = 'Drag the rover to turn it, or pick a part.';
       <a href={`/projects/${slug}/`}>{title}</a>
     </h3>
     <p class="summary text-pretty">{summary}</p>
+    <p class="sponsor text-pretty">Sponsored by <a href={sponsor.url} target="_blank" rel="noreferrer noopener">{sponsor.name} ↗</a>, {sponsor.about}</p>
     <a href={`/projects/${slug}/`} class="view">View project →</a>
     <div class="controls" data-agv-controls hidden>
       <div class="parts" role="group" aria-label="AGV parts">
@@ -86,6 +88,9 @@ const hint = 'Drag the rover to turn it, or pick a part.';
   h3, h3 a { color: var(--cream-50); }
   h3 a:hover { color: var(--orange-300); }
   .summary { color: #ddd6c9; }
+  .sponsor { margin-top: 12px; font-size: 0.95rem; color: #ddd6c9; }
+  .sponsor a { color: var(--cream-50); font-weight: 500; text-decoration: underline; text-decoration-color: var(--orange-300); text-underline-offset: 4px; }
+  .sponsor a:hover { color: var(--orange-300); }
   .view { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; color: var(--orange-300); font-weight: 500; }
   .view:hover { text-decoration: underline; text-underline-offset: 4px; }
   .controls { margin-top: 18px; }
