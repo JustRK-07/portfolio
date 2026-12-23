@@ -22,8 +22,8 @@ export interface AgvModel {
 
 const WHEEL_R = 0.76; // 152 mm wheels
 const DECK = 1.42; // height of the deck
-const START = -26; // where the drive-in begins, out of view
-const DRIVE_MS = 3200;
+const START = -8; // where the drive-in begins; the rover fades in as it sets off
+const DRIVE_MS = 1900;
 
 interface View { yaw: number; pitch: number; dist: number; y: number }
 const HOME: View = { yaw: 0.78, pitch: 0.3, dist: 21, y: 3.3 };
@@ -304,6 +304,7 @@ export function createAgvModel(canvas: HTMLCanvasElement, opts: { still: boolean
     const e = 1 - (1 - driveT) ** 3;
     const z = START * (1 - e);
     rig.position.z = z;
+    canvas.style.opacity = String(Math.min(1, driveT * 5));
     for (const w of wheels) w.rotation.x = z / WHEEL_R;
     // The nose dips slightly as it brakes to a stop.
     rover.rotation.x = driveT > 0.72 && driveT < 1 ? Math.sin(((driveT - 0.72) / 0.28) * Math.PI) * 0.012 : 0;
@@ -315,7 +316,7 @@ export function createAgvModel(canvas: HTMLCanvasElement, opts: { still: boolean
 
   const tick = (t: number) => {
     frame = 0;
-    const dt = Math.min((t - last) / 1000, 0.05);
+    const dt = MathUtils.clamp((t - last) / 1000, 0, 0.05);
     last = t;
     if (driveT < 1) driveT = Math.min(1, driveT + (dt * 1000) / DRIVE_MS);
     const k = 1 - Math.exp(-6 * dt);
