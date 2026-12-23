@@ -1,5 +1,5 @@
 ---
-title: "SignHear — Real-Time Voice-to-Sign Translator"
+title: "SignHear — Speech to Sign, and Back"
 year: 2025
 category: Edge-AI
 stack: [react, tauri, python, whisper]
@@ -10,66 +10,80 @@ images:
   - "/images/projects/screens/signhear-meeting.webp"
 featured: true
 caseStudy: true
-summary: "Cross-platform Edge AI app that translates spoken English to animated SignWriting in real time — fully offline. Built for the Snapdragon X Elite track. Whisper for STT, a local SignWriting model, and an optional Groq/LLaMA simplifier for online mode."
-problem: "Deaf and hard-of-hearing users need low-latency access to spoken content without depending on cloud round-trips for every phrase."
-approach: "Whisper for on-device STT, a local PyTorch SignWriting model, optional Groq/LLaMA sentence simplification in online mode, and a Tauri-based desktop shell that runs offline by default."
+summary: "A desktop app that turns spoken English into SignWriting, a written form of sign language, and reads fingerspelling from a camera back into speech. The main models run on the user's own computer."
+problem: "Deaf and hard-of-hearing people often need spoken content in a form they can follow straight away. Sending every phrase to a cloud service adds delay, needs a connection and shares private conversations."
+approach: "Run speech recognition, SignWriting translation and hand recognition on the device, and split speech into short chunks so signs appear while someone is still talking. Only two extras use the internet: simplifying long sentences and animating the signs."
 results:
-  - "All core AI runs locally"
-  - "Cross-platform: Windows, macOS, Linux, Snapdragon X Elite"
-  - "Edge AI consumer utility track (Snapdragon X Elite)"
-tech: [React 19, TypeScript, Vite, Tauri, Python, Whisper, PyTorch, Groq, LLaMA, Sutton SignWriting]
+  - "Speech to sign: microphone or system audio becomes text, then SignWriting symbols"
+  - "Sign to speech: fingerspelled letters and digits become words, spoken aloud"
+  - "Meeting mode with camera, screen sharing and translation in either or both directions"
+  - "If the animation service is unavailable, the SignWriting still appears"
+tech: [React 19, TypeScript, Vite, Tauri 2, Python, FastAPI, Whisper, PyTorch, MediaPipe, scikit-learn, Groq (Llama 3 70B), Sutton SignWriting]
+metrics:
+  - { label: "directions", value: "2" }
+  - { label: "letters and digits read", value: "36" }
+  - { label: "longest speech chunk", value: "7 s" }
+  - { label: "pause that ends a chunk", value: "1.5 s" }
 status: Private
 sortOrder: 9
 ---
 
-## The pipeline is the product
+## Speech to sign
 
-Translating speech into sign is not one model — it is a chain of five, and the design
-question is which stage is allowed to need the network.
+```
+speech ─► text ─► SignWriting
+```
 
-| Stage | Model / method | Role | P50 |
-| --- | --- | --- | --- |
-| Audio capture | 16 kHz mono, WebRTC VAD gate, 30 s ring buffer | Frame the utterance | 8 ms |
-| Whisper STT | `tiny.en` int8, ONNX Runtime, beam 3 + word timestamps | Spoken English → text | 780 ms |
-| NL simplifier | Llama 3.1 8B via Groq — optional, online only | Rewrite into signable phrasing | ~210 ms |
-| SW Mapper | PyTorch local model, 5K sign dictionary, BPE tokenizer (5K vocab) | Text → SignWriting blocks | 420 ms |
-| Renderer | Sutton SignWriting, SVG with Lottie fallback, 60 FPS, 2D vectors | Blocks → animated sign | 86 ms |
+Whisper turns the audio into text. A PyTorch translation model then turns the text into
+SignWriting for American Sign Language, and the app draws it with SignWriting fonts it
+ships with. The signs can be saved as an SVG image.
 
-**Sync total 1.29 s; 1.84 s with the simplifier in the loop.** The simplifier is the only
-stage that reaches the network, and it is async and non-blocking — it never gates the sign.
-Turn on *offline-only mode* and there are zero cloud round-trips.
+The translation model is the open-source `signwriting-translation` project. SignHear builds
+the app and the live pipeline around it.
 
-## What "offline" actually means
+## Keeping up with a speaker
 
-The guarantees are enumerated rather than assumed:
+Waiting for someone to finish would make the app useless in a conversation. In continuous
+mode, a recording is cut and translated whenever one of two things happens:
 
-- Whisper runs fully on-device — quantised to int8 and executed through ONNX Runtime.
-- The sign dictionary is bundled into the app; no lookup call leaves the machine.
-- SignWriting SVGs ship locally, so rendering does not fetch glyphs.
-- No external runtime dependency.
-- The NL simplifier is the single online exception, and it is optional.
+- the speaker pauses for **1.5 seconds**, or
+- the chunk reaches **7 seconds**.
 
-Bundle size is 42 MB. It builds for macOS on Apple Silicon (12 MB), Windows and Linux on
-x64 (28 MB each), and Snapdragon X (24 MB) — built for the Qualcomm Edge AI Consumer
-Utility track.
+Chunks with no real sound are skipped, so silence is never sent to Whisper. Each new chunk
+is translated on its own and added to the signs already on screen.
 
-## Reading the output
+## Sign to speech
 
-The live transcript carries a sign-block count and an end-to-end latency per utterance, so
-you can see *why* something was slow. When the recogniser is not sure, the line is flagged
-rather than quietly rendered — `"Cancellations have... canceled."` comes back as
-**low confidence, ASR ambiguous**, which is the difference between a sign the user can
-trust and one they cannot.
+The camera direction reads **fingerspelling**: A to Z, 0 to 9, a space and a full stop.
 
-The renderer shows the sign string it is drawing (`SW#5821·b·ARM-RISE·RA`), the sign ID, the
-frame counter within the sign, and whether the app is in offline mode.
+1. The app takes about two frames a second, and skips a frame if nothing moved.
+2. MediaPipe finds 21 points on the hand.
+3. A scikit-learn classifier turns those points into a character.
+4. A character counts only after it wins most of the last 30 readings, which filters out
+   flickers between similar hand shapes.
+5. When the hand leaves the frame for two seconds, the word is finished and spoken aloud.
 
-## Languages
+## What needs the internet
 
-Four ASR languages installed, three active. English (US) runs `tiny.en` int8 and English (UK)
-runs `base.en` int8, both 38 MB and both bundled; the models ship with the app rather than
-being downloaded on first use, so the app works on a machine that has never seen a network.
+| Step | Runs on |
+| --- | --- |
+| Speech to text | The device |
+| Text to SignWriting | The device |
+| Fingerspelling to text | The device |
+| Simplifying a sentence | Groq, optional |
+| Animating the signs | An online pose service |
 
-## Status
+The speech and translation models are downloaded the first time they are used.
 
-Repository link intentionally withheld until the project is made public.
+## One desktop app
+
+Tauri wraps the React interface in a native window. The Python backend is packaged to run
+beside it, so recordings and camera frames go to a server on the same computer.
+
+## Limits
+
+- The camera reads one hand and single characters, not full signs or sentences.
+- Animation does not work offline yet. Moving it onto the device is planned.
+- Tuning for Snapdragon X Elite, the hackathon's target device, is unfinished.
+- Speed and accuracy have not been measured, so no figures are given here.
+- The repository is private.

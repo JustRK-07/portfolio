@@ -7,7 +7,7 @@ export const projectShort: Record<string, string> = {
   '05-rail-yard-slot-and-conflict-manager': 'Track bookings the database itself refuses to double-book.',
   '06-aftermath-sre-agent': 'An on-call agent that remembers which fixes worked.',
   '07-sar-ai-compliance': 'Compliance reports with evidence behind every sentence.',
-  '08-signhear': 'Spoken English to animated SignWriting, fully offline.',
+  '08-signhear': 'Spoken English to SignWriting, and fingerspelling back to speech.',
   '09-nhai-netra': 'Face-recognition attendance that works without a network.',
   '10-bekaert-agv': 'A 90 kg rover that follows a tape line across a factory floor.',
   '11-innovelty-ai': 'Scores how new an invention is, claim by claim.',
