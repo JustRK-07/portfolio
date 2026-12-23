@@ -39,7 +39,7 @@ The source code for my personal portfolio. Eleven engineering projects — multi
 |---|---|
 | **Hero** | `I'm RUSHABH` lockup with polaroid portrait slot, typewriter focus areas, four-stat metric strip |
 | **Featured cases** (×3) | `01 / 11` counter, category pill, hero metric footer, partner link on ADV and the AGV |
-| **Experience** | Genxa Solutions internships with full per-intern bullet detail |
+| **Experience** | Genexa Solutions internships with full per-intern bullet detail |
 | **Projects** (11) | Searchable + filterable grid, carousel-able product screenshots per card; the featured cases stay in it too |
 | **Patents & Publications** | IEEE paper published at I2ITCON 2026 + one granted South African patent + three filed applications |
 | **Right rail** | Education · Skills · Achievements · Testimonials · Contact |
